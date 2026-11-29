@@ -106,4 +106,4 @@ Jika kebijakan ini berubah, tanggal "terakhir diperbarui" di atas akan diganti d
 
 ## 13. Kontak
 
-Pertanyaan tentang kebijakan ini dapat dikirim ke email [sentot.timoritel@gmail.com](mailto:sentot.timoritel@gmail.com).
+Pertanyaan tentang kebijakan ini dapat diajukan lewat halaman Issues repositori proyek: [github.com/Lab-sah/Aistim-dev/issues](https://github.com/Lab-sah/Aistim-dev/issues). Pertanyaan di sana dapat dilihat publik, jadi jangan menulis data pribadi.
