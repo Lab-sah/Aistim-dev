@@ -16,6 +16,22 @@
       </label>
     </header>
 
+    <ul id="board-list">
+      <li id="board-li" class="on">
+        <div class="isi">
+          <div class="baris"><span class="nama">Board (tab baru)</span></div>
+          <div class="chips"><span class="chip" title="Halaman tab baru Chrome">chrome://newtab</span></div>
+        </div>
+        <div class="kanan">
+          <span class="ver" id="board-ver" title="Versi Board" hidden></span>
+          <label class="switch" title="Tampilkan Board di tab baru">
+            <input id="board-aktif" type="checkbox" role="switch" aria-label="Aktifkan Board di tab baru">
+            <span></span>
+          </label>
+        </div>
+      </li>
+    </ul>
+
     <section id="view-memuat" role="status" aria-live="polite">
       <div class="putar-besar" aria-hidden="true"></div>
       <p>Memuat...</p>

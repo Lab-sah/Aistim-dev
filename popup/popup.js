@@ -334,9 +334,28 @@ $('update-link').addEventListener('click', (e) => {
   });
 }
 
+// ---- saklar Board (tab baru) ----
+// Disimpan di chrome.storage.local kunci "boardAktif" (default aktif). Dibaca board/gerbang.js saat tab baru dibuka:
+// nonaktif -> tab dialihkan ke halaman kosong.
+async function mulaiSaklarBoard() {
+  const cb = $('board-aktif'), li = $('board-li');
+  const tampil = (on) => { cb.checked = on; li.className = on ? 'on' : 'off'; };
+  try { tampil((await chrome.storage.local.get('boardAktif')).boardAktif !== false); } catch (e) { tampil(true); }
+  // Versi Board dari board/versi.json (satu sumber, tidak ditulis ganda di kode)
+  try {
+    const v = (await (await fetch(chrome.runtime.getURL('board/versi.json'))).json()).versi;
+    if (/^\d+\.\d+\.\d+$/.test(v)) { $('board-ver').textContent = 'v' + v; $('board-ver').hidden = false; }
+  } catch (e) { /* tanpa badge versi */ }
+  cb.addEventListener('change', async () => {
+    try { await chrome.storage.local.set({ boardAktif: cb.checked }); tampil(cb.checked); imsg(cb.checked ? 'Board dinyalakan.' : 'Board dimatikan.', 'ok'); }
+    catch (e) { tampil(!cb.checked); imsg('Gagal menyimpan pengaturan Board.', 'err'); }
+  });
+}
+
 // ---- mulai ----
 (async () => {
   $('ver').textContent = 'v' + CURRENT_VERSION;
+  mulaiSaklarBoard();
   try { await segarkan(); } catch (e) { /* tampilkan saja */ }
   $('view-memuat').hidden = true;
   $('view-user').hidden = false;

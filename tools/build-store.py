@@ -51,7 +51,7 @@ assert 'createElement(\'script\')' not in content_store
 zpath = os.path.join(OUT, 'Aistim-dev-store-%s.zip' % m['version'])
 with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('manifest.json', json.dumps(m, indent=2, ensure_ascii=False) + '\n')
-    for d in ('background', 'content', 'popup', 'icons', 'scripts'):
+    for d in ('background', 'content', 'popup', 'icons', 'scripts', 'board'):
         for base, _, files in os.walk(os.path.join(ROOT, d)):
             for f in sorted(files):
                 full = os.path.join(base, f)
