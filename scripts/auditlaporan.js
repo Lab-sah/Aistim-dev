@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Audit Akun & Audit Neraca - ERZAP
 // @namespace    erzap-audit
-// @version      1.1.1
+// @version      1.1.2
 // @description  Panel Audit Akun (Laba Rugi) dan Audit Neraca di bawah panel Pencarian ERZAP, khusus SENTOT dan SURYO
 // @author       Pak mon
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi/new*
@@ -199,10 +199,15 @@
 
   function loadOutlets() {
     return fetch(LIST_URL, { credentials: "same-origin" })
-      .then(function (r) { return r.text(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      })
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, "text/html");
         var rows = doc.querySelectorAll("tr[data-idoutlet][data-nama]");
+        // halaman galat / login ulang tidak memuat baris outlet: dianggap gagal, bukan "outlet tidak ditemukan"
+        if (!rows.length) throw new Error("daftar outlet kosong");
         return Array.prototype.map.call(rows, function (row) {
           return { id: row.getAttribute("data-idoutlet"), nama: row.getAttribute("data-nama") };
         });
@@ -223,10 +228,17 @@
     input.type = "text";
     input.placeholder = "Ketik atau pilih outlet…";
     input.autocomplete = "off";
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "false");
+    input.setAttribute("aria-label", "Pilih outlet");
     input.style.cssText = "flex:1;min-width:140px;border:0;outline:0;background:transparent;font-family:inherit;font-size:13px;line-height:19.5px;padding:0 2px;";
     box.appendChild(input);
 
     var list = document.createElement("div");
+    list.id = "al_outlet_list_" + Math.random().toString(36).slice(2, 8);
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-multiselectable", "true");
+    input.setAttribute("aria-controls", list.id);
     list.style.cssText = "display:none;position:absolute;left:0;right:0;top:100%;margin-top:2px;" +
       "max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccc;border-radius:4px;" +
       "box-shadow:0 6px 16px rgba(0,0,0,.15);z-index:5;";
@@ -251,6 +263,7 @@
       var x = document.createElement("button");
       x.type = "button";
       x.textContent = "×";
+      x.setAttribute("aria-label", "Hapus " + text);
       x.style.cssText = "border:0;background:none;color:#1d5f8a;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;";
       x.addEventListener("mousedown", function (e) { e.preventDefault(); onRemove(); });
       chip.appendChild(x);
@@ -272,14 +285,20 @@
       });
     }
 
-    function open() { list.style.display = "block"; }
-    function close() { list.style.display = "none"; active = -1; }
+    function open() { list.style.display = "block"; input.setAttribute("aria-expanded", "true"); }
+    function close() {
+      list.style.display = "none"; active = -1;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
 
     function highlight() {
       Array.prototype.forEach.call(list.children, function (el, i) {
         el.style.background = (i > 0 && i - 1 === active) ? "#d9ecf9" : (i === 0 ? "#f7fbfe" : "");
       });
       var el = list.children[active + 1];
+      if (active >= 0 && el && el.id) input.setAttribute("aria-activedescendant", el.id);
+      else input.removeAttribute("aria-activedescendant");
       if (active >= 0 && el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
     }
 
@@ -306,6 +325,8 @@
       var allSelected = shown.every(isSelected);
       var all = document.createElement("div");
       all.textContent = (allSelected ? "☑  " : "☐  ") + "Pilih semua (" + shown.length + ")";
+      all.setAttribute("role", "option");
+      all.setAttribute("aria-selected", allSelected ? "true" : "false");
       all.style.cssText = "padding:7px 10px;font-size:13px;cursor:pointer;font-weight:700;color:#369bd7;" +
         "border-bottom:1px solid #e5ebf0;background:#f7fbfe;";
       all.addEventListener("mousedown", function (e) {
@@ -326,6 +347,9 @@
         var item = document.createElement("div");
         var sel = isSelected(o);
         item.textContent = (sel ? "☑  " : "☐  ") + o.nama;
+        item.id = list.id + "_" + i;
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", sel ? "true" : "false");
         item.style.cssText = "padding:6px 10px;font-size:13px;cursor:pointer;" + (sel ? "font-weight:700;color:#1d5f8a;" : "");
         item.addEventListener("mousedown", function (e) { e.preventDefault(); toggle(o); });
         item.addEventListener("mouseenter", function () { active = i; highlight(); });
