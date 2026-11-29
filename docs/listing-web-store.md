@@ -103,6 +103,6 @@ URL Kebijakan Privasi: isi dengan alamat publik `privacy-policy.html` setelah po
   1. `01-board.png`: Board di tab baru (jam, kata harian, jadwal sholat, menu pintasan).
   2. `02-board-atur.png`: sisi belakang kartu Atur (pilihan latar dan daftar menu).
   3. `03-popup.png`: popup Aistim Tool (saklar Board dan daftar script) dengan keterangan.
-- Promo tile kecil 440×280: belum dibuat (opsional, tetapi disarankan).
+- Promo tile kecil 440×280, PNG 24-bit tanpa alpha: `docs/store/04-promo-tile-440x280.png` (ikon asli, nama, dan satu kalimat; tetap terbaca di setengah ukuran). Unggah di kolom **Small promo tile**.
 
 Catatan screenshot: dibuat dari ekstensi yang berjalan di Chromium. Menu (Erzap, Trial Erzap, CRM Aistim, PartDistro, Email, Kalender) dan jadwal sholat Jakarta adalah **data contoh**, bukan data pengguna. Jam dan tanggal mengikuti waktu saat dibuat. Popup menampilkan keadaan setelah "Izinkan skrip pengguna" dinyalakan. Daftar script di popup adalah daftar bawaan paket. Buat ulang bila tampilan, nomor versi, atau daftar script berubah (nomor di popup: Tool `v2.10.8`, Board `v1.4.87`).
