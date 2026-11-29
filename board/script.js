@@ -345,9 +345,12 @@ $("sholat-lihat").addEventListener("click", () => {
   $("sholat-lihat").setAttribute("aria-expanded", String(terbuka));
   $("sholat-lihat").textContent = terbuka ? "Tutup ⤒" : "Jadwal sholat ⤓";
 });
-// Kalender libur Indonesia: sama seperti Radio (tertutup dulu, "Lihat semua" untuk membuka)
+// Kalender libur Indonesia: sama seperti Radio (tertutup dulu, "Lihat semua" untuk membuka).
+// Google Calendar baru dimuat saat dibuka pertama kali, jadi tab baru tidak menghubungi Google sebelum itu.
 $("kalender-lihat").addEventListener("click", () => {
   const terbuka = $("kalender").classList.toggle("terbuka");
+  const fr = $("kalender-iframe");
+  if (terbuka && !fr.getAttribute("src")) fr.src = fr.dataset.src;
   $("kalender-lihat").setAttribute("aria-expanded", String(terbuka));
   $("kalender-lihat").textContent = terbuka ? "Tutup ⤒" : "Lihat semua ⤓";
 });
@@ -956,10 +959,11 @@ function terapkanGayaJam() {
   jamLoop(); // mulai ulang putaran gambar untuk gaya yang dipilih
 }
 let jamRaf = 0, jamBingkai = 0;
-// Analog: digambar ±30 kali per detik agar jarum detik menyapu halus (sekali per detik bila gerakan dikurangi). Digital: sekali per detik.
+// Analog: digambar ±20 kali per detik agar jarum detik menyapu halus (0,3 derajat per gambar), sekali per detik bila gerakan dikurangi.
+// Berhenti saat tab tersembunyi; saat jendela tidak sedang dipakai (tidak fokus) turun ke sekali per detik. Digital: sekali per detik.
 function jamBingkaiLoop(t) {
   if (document.hidden || jamGaya === "digital") return;
-  if (t - jamBingkai >= 33) { jamBingkai = t; gambarJam(new Date()); }
+  if (t - jamBingkai >= (document.hasFocus() ? 50 : 1000)) { jamBingkai = t; gambarJam(new Date()); }
   jamRaf = requestAnimationFrame(jamBingkaiLoop);
 }
 function jamLoop() {
@@ -1844,6 +1848,13 @@ function pesanLokasiGagal(err) {
 }
 // Nama lokasi untuk ikon peta: nama kota pilihan, atau nama wilayah dari koordinat (OpenStreetMap Nominatim, dicache)
 const namaLokasiProses = new Map(); // kunci koordinat -> Promise nama (permintaan yang sedang berjalan)
+// Kebijakan Nominatim: paling banyak 1 permintaan per detik. Permintaan berikutnya menunggu giliran.
+let nominatimTerakhir = 0;
+async function giliranNominatim() {
+  const tunggu = nominatimTerakhir + 1100 - Date.now();
+  nominatimTerakhir = Math.max(Date.now(), nominatimTerakhir + 1100);
+  if (tunggu > 0) await new Promise((r) => setTimeout(r, tunggu));
+}
 async function perbaruiNamaLokasi() {
   const el = $("sholat-lokasi-nama");
   if (sholatSumber.tipe === "kota") { el.textContent = sholatSumber.kota; return; }
@@ -1856,6 +1867,7 @@ async function perbaruiNamaLokasi() {
   else if (!nama) {
     let selesai; namaLokasiProses.set(kunci, new Promise((r) => { selesai = r; }));
     try {
+      await giliranNominatim();
       const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=id&lat=" + lat + "&lon=" + lon, { cache: "force-cache" });
       if (r.ok) {
         const j = await r.json();
