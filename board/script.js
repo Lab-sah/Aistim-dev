@@ -795,70 +795,157 @@ function jamUkur() {
   jamCanvas.width = Math.round(jamS * jamDpr);
   jamCanvas.height = Math.round(jamS * jamDpr);
 }
-// Satu jarum: dari pusat ke arah sudut a (radian, 0 = jam 12)
-function jarum(c, cx, cy, a, panjang, lebar, warna) {
-  c.beginPath();
-  c.moveTo(cx, cy);
-  c.lineTo(cx + Math.cos(a) * panjang, cy + Math.sin(a) * panjang);
-  c.lineCap = "round";
-  c.lineWidth = lebar;
-  c.strokeStyle = warna;
-  c.stroke();
+// ---------- Jam analog: cakram kaca (Liquid Glass), digambar di canvas ----------
+const JAM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const jamGerak = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); // false: jarum detik melompat per detik
+const jmDua = (n) => String(n).padStart(2, "0");
+const jmSudut = (pecahan) => pecahan * Math.PI * 2 - Math.PI / 2; // 0 = jam 12
+function jmLingkaran(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+function jmBayang(c, s, nyala) {
+  if (nyala) { c.shadowColor = "rgba(8,4,28,.5)"; c.shadowBlur = s * 0.022; c.shadowOffsetY = s * 0.01; }
+  else { c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0; }
+}
+// Cakram kaca: isi bening, pinggiran berkilau di sisi atas-kiri dan bawah-kanan, pantulan atas, pendar bawah
+function jmKaca(c, cx, cy, R, s) {
+  const isi = c.createRadialGradient(cx - R * 0.3, cy - R * 0.4, R * 0.05, cx, cy, R);
+  isi.addColorStop(0, "rgba(255,255,255,.20)"); isi.addColorStop(0.6, "rgba(255,255,255,.06)"); isi.addColorStop(1, "rgba(255,255,255,.11)");
+  jmLingkaran(c, cx, cy, R); c.fillStyle = isi; c.fill();
+  jmLingkaran(c, cx, cy, R); c.fillStyle = "rgba(20,70,140,.16)"; c.fill();
+  const rim = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rim.addColorStop(0, "rgba(255,255,255,.95)"); rim.addColorStop(0.35, "rgba(255,255,255,.16)"); rim.addColorStop(0.65, "rgba(255,255,255,.10)"); rim.addColorStop(1, "rgba(255,255,255,.7)");
+  jmLingkaran(c, cx, cy, R - s * 0.006); c.lineWidth = s * 0.012; c.strokeStyle = rim; c.stroke();
+  const dalam = c.createLinearGradient(cx + R, cy + R, cx - R, cy - R);
+  dalam.addColorStop(0, "rgba(255,255,255,.16)"); dalam.addColorStop(0.5, "rgba(255,255,255,0)"); dalam.addColorStop(1, "rgba(255,255,255,.10)");
+  jmLingkaran(c, cx, cy, R * 0.93); c.lineWidth = s * 0.02; c.strokeStyle = dalam; c.stroke();
+  c.save(); jmLingkaran(c, cx, cy, R * 0.97); c.clip();
+  const kilau = c.createLinearGradient(cx, cy - R, cx, cy);
+  kilau.addColorStop(0, "rgba(255,255,255,.26)"); kilau.addColorStop(1, "rgba(255,255,255,0)");
+  c.beginPath(); c.ellipse(cx - R * 0.05, cy - R * 0.56, R * 0.78, R * 0.44, -0.25, 0, Math.PI * 2); c.fillStyle = kilau; c.fill();
+  const pendar = c.createRadialGradient(cx + R * 0.45, cy + R * 0.6, 0, cx + R * 0.45, cy + R * 0.6, R * 0.7);
+  pendar.addColorStop(0, "rgba(255,255,255,.14)"); pendar.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = pendar; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+  c.restore();
+}
+// Jarum jam dan menit: belah ketupat memanjang, dua sisi beda terang supaya tampak bersegi
+function jmDauphine(c, cx, cy, a, panjang, lebar, terang, gelap) {
+  c.save(); c.translate(cx, cy); c.rotate(a + Math.PI / 2);
+  c.beginPath(); c.moveTo(0, -panjang); c.lineTo(-lebar / 2, 0); c.lineTo(0, lebar * 0.9); c.closePath(); c.fillStyle = terang; c.fill();
+  c.beginPath(); c.moveTo(0, -panjang); c.lineTo(lebar / 2, 0); c.lineTo(0, lebar * 0.9); c.closePath(); c.fillStyle = gelap; c.fill();
+  c.restore();
+}
+function jmGaris(c, cx, cy, a, panjang, ekor, lebar, warna) {
+  c.beginPath(); c.moveTo(cx - Math.cos(a) * ekor, cy - Math.sin(a) * ekor); c.lineTo(cx + Math.cos(a) * panjang, cy + Math.sin(a) * panjang);
+  c.lineCap = "round"; c.lineWidth = lebar; c.strokeStyle = warna; c.stroke();
+}
+// Teks di tengah x dengan lebar angka sama (tabular), supaya hitung mundur tidak bergoyang tiap detik
+function jmTabular(c, teks, x, y) {
+  const lAngka = c.measureText("0").width, lTitik = c.measureText(":").width;
+  const lebar = [...teks].reduce((j, ch) => j + (ch === ":" ? lTitik : lAngka), 0);
+  const awal = c.textAlign; c.textAlign = "center";
+  let px = x - lebar / 2;
+  for (const ch of teks) { const w = ch === ":" ? lTitik : lAngka; c.fillText(ch, px + w / 2, y); px += w; }
+  c.textAlign = awal;
+}
+// Waktu sholat berikutnya dari jadwal bulanan yang sudah dimuat (Terbit tidak dihitung). null bila jadwal belum ada.
+function sholatBerikut(d) {
+  try {
+    const hari = sholatBulan && sholatBulan.hari;
+    const jam = hari && hari[d.getDate()];
+    if (!jam) return null;
+    const daftar = [0, 2, 3, 4, 5].map((i) => ({ nama: SHOLAT_WAKTU[i][0], hm: jam[i], menit: menitDari(jam[i]) })); // Subuh, Dzuhur, Ashar, Maghrib, Isya
+    if (daftar.some((x) => !Number.isFinite(x.menit))) return null;
+    const kini = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+    let i = daftar.findIndex((x) => x.menit > kini), berikut, sebelum;
+    if (i < 0) { // sudah lewat Isya: berikutnya Subuh besok
+      const esok = hari[d.getDate() + 1], subuh = esok && Number.isFinite(menitDari(esok[0])) ? esok[0] : daftar[0].hm;
+      berikut = { nama: daftar[0].nama, hm: subuh, menit: menitDari(subuh) + 1440 };
+      sebelum = daftar[4].menit; i = 0;
+    } else {
+      berikut = daftar[i];
+      if (i > 0) sebelum = daftar[i - 1].menit;
+      else { const kemarin = hari[d.getDate() - 1]; sebelum = (kemarin && Number.isFinite(menitDari(kemarin[5])) ? menitDari(kemarin[5]) : daftar[4].menit) - 1440; }
+    }
+    const persen = Math.min(100, Math.max(0, ((kini - sebelum) / (berikut.menit - sebelum)) * 100));
+    return { daftar, i, nama: berikut.nama, hm: berikut.hm, sisa: Math.max(0, (berikut.menit - kini) * 60), persen };
+  } catch (e) { return null; }
 }
 function gambarJam(d) {
-  const c = jamCtx, s = jamS, cx = s / 2, cy = s / 2, R = s / 2 - 4;
+  const c = jamCtx, s = jamS, cx = s / 2, cy = s / 2, R = s / 2 - 2;
   if (!s) return;
   c.setTransform(jamDpr, 0, 0, jamDpr, 0, 0);
   c.clearRect(0, 0, s, s);
-  c.beginPath();
-  c.arc(cx, cy, R, 0, Math.PI * 2);
-  c.lineWidth = Math.max(1.5, s * 0.012);
-  c.strokeStyle = "rgba(255,255,255,0.35)";
-  c.stroke();
-  for (let i = 0; i < 12; i++) { // tanda jam: 12 garis, yang di 12, 3, 6, 9 lebih tebal
-    const a = (i * Math.PI) / 6 - Math.PI / 2, besar = i % 3 === 0;
-    c.beginPath();
-    c.moveTo(cx + Math.cos(a) * R * (besar ? 0.8 : 0.87), cy + Math.sin(a) * R * (besar ? 0.8 : 0.87));
-    c.lineTo(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95);
-    c.lineCap = "round";
-    c.lineWidth = besar ? s * 0.03 : s * 0.015;
-    c.strokeStyle = "rgba(255,255,255,0.9)";
-    c.stroke();
+  jmKaca(c, cx, cy, R, s);
+  // angka jam 1 sampai 12 di lingkar luar
+  c.fillStyle = "rgba(255,255,255,.95)"; c.font = "500 " + Math.round(s * 0.068) + "px " + JAM_FONT; c.textAlign = "center"; c.textBaseline = "middle";
+  c.shadowColor = "rgba(8,4,28,.4)"; c.shadowBlur = s * 0.012;
+  for (let n = 1; n <= 12; n++) { const a = jmSudut(n / 12); c.fillText(String(n), cx + Math.cos(a) * R * 0.82, cy + Math.sin(a) * R * 0.82 + 1); }
+  // sholat berikutnya dan hitung mundurnya (jam:menit:detik), huruf sama besar; tanpa jadwal, bagian ini dilewati
+  const info = sholatBerikut(d);
+  if (info) {
+    c.font = "600 " + Math.round(s * 0.038) + "px " + JAM_FONT;
+    c.fillStyle = "#43d6a0"; c.fillText(info.nama + " " + info.hm, cx, cy + R * 0.38);
+    const total = Math.floor(info.sisa);
+    c.fillStyle = "#f6e2b3"; jmTabular(c, jmDua(Math.floor(total / 3600)) + ":" + jmDua(Math.floor((total % 3600) / 60)) + ":" + jmDua(total % 60), cx, cy + R * 0.5);
   }
-  c.font = "500 " + Math.round(s * 0.1) + "px system-ui, -apple-system, sans-serif"; // angka jam 1 sampai 12
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillStyle = "rgba(255,255,255,0.95)";
-  for (let i = 1; i <= 12; i++) {
-    const a = (i * Math.PI) / 6 - Math.PI / 2;
-    c.fillText(String(i), cx + Math.cos(a) * R * 0.68, cy + Math.sin(a) * R * 0.68);
+  c.shadowBlur = 0; c.shadowColor = "transparent";
+  if (jamLogo.complete && jamLogo.naturalWidth) { // logo Aistim bulat di atas poros
+    const u = R * 0.13;
+    c.save(); jmLingkaran(c, cx, cy - R * 0.36, u); c.clip(); c.drawImage(jamLogo, cx - u, cy - R * 0.36 - u, u * 2, u * 2); c.restore();
+    jmLingkaran(c, cx, cy - R * 0.36, u); c.lineWidth = u * 0.12; c.strokeStyle = "rgba(255,255,255,.6)"; c.stroke();
   }
-  if (jamLogo.complete && jamLogo.naturalWidth) { // logo Aistim bulat di tengah wajah jam, jarum digambar di atasnya
-    const u = s * 0.42;
-    c.save();
-    c.beginPath();
-    c.arc(cx, cy, u / 2, 0, Math.PI * 2);
-    c.clip();
-    c.drawImage(jamLogo, cx - u / 2, cy - u / 2, u, u);
-    c.restore();
-  }
-  const detik = d.getSeconds(), menit = d.getMinutes() + detik / 60, jam = (d.getHours() % 12) + menit / 60;
-  jarum(c, cx, cy, (jam * Math.PI) / 6 - Math.PI / 2, R * 0.5, s * 0.035, "#ffffff");
-  jarum(c, cx, cy, (menit * Math.PI) / 30 - Math.PI / 2, R * 0.75, s * 0.022, "#ffffff");
-  jarum(c, cx, cy, (detik * Math.PI) / 30 - Math.PI / 2, R * 0.85, s * 0.01, "#fca5a5");
-  c.beginPath();
-  c.arc(cx, cy, s * 0.03, 0, Math.PI * 2);
-  c.fillStyle = "#fca5a5";
-  c.fill();
+  const ms = jamGerak ? d.getMilliseconds() / 1000 : 0, detik = d.getSeconds() + ms, menit = d.getMinutes() + detik / 60, jam = (d.getHours() % 12) + menit / 60;
+  const pJam = jmSudut(jam / 12), pMenit = jmSudut(menit / 60), pDetik = jmSudut(detik / 60);
+  jmBayang(c, s, true);
+  jmDauphine(c, cx, cy, pJam, R * 0.5, s * 0.06, "#3d8fd9", "#085ca4"); // biru ikon Aistim
+  jmDauphine(c, cx, cy, pMenit, R * 0.74, s * 0.05, "#5aa6e6", "#0c5ca4");
+  jmGaris(c, cx, cy, pDetik, R * 0.82, R * 0.2, Math.max(1.2, s * 0.007), "#ff6b6b");
+  jmLingkaran(c, cx - Math.cos(pDetik) * R * 0.17, cy - Math.sin(pDetik) * R * 0.17, s * 0.018); c.fillStyle = "#ff6b6b"; c.fill();
+  jmLingkaran(c, cx, cy, s * 0.022); c.fillStyle = "#3d8fd9"; c.fill();
+  jmBayang(c, s, false);
+  jmLingkaran(c, cx, cy, s * 0.009); c.fillStyle = "#ff6b6b"; c.fill();
 }
 // Digambar tepat di setiap pergantian detik (cukup murah, tidak perlu 60 fps)
 // Gaya jam: "analog" (kanvas) atau "digital" (teks HH:MM dan detik). Pilihan disimpan di browser.
 let jamGaya = "analog";
+// Jam digital: enam ubin flip kaca (jam, menit, detik), lalu sholat berikutnya, bilah jarak, dan lima waktu
+function jdBangun(el) {
+  const awal = el.textContent.trim() || "0";
+  el.textContent = "";
+  const buat = (kelas) => { const h = document.createElement("span"); h.className = kelas; const d = document.createElement("span"); d.className = "d"; d.textContent = awal; h.append(d); el.append(h); return d; };
+  el._h = { sAtas: buat("s at"), sBawah: buat("s bw"), kAtas: buat("k at"), kBawah: buat("k bw") };
+  el._nilai = awal;
+}
+// Bagian diam (s: at atas, bw bawah) menyingkap angka baru saat lipatan (k) jatuh lalu terbuka
+function jdSet(el, angka) {
+  if (el._nilai === angka) return;
+  const h = el._h, lama = el._nilai; el._nilai = angka;
+  if (!jamGerak) { for (const k in h) h[k].textContent = angka; return; }
+  h.sAtas.textContent = angka; h.kBawah.textContent = angka; h.kAtas.textContent = lama; h.sBawah.textContent = lama;
+  el.classList.remove("balik"); void el.offsetWidth; el.classList.add("balik");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { h.sBawah.textContent = angka; h.kAtas.textContent = angka; el.classList.remove("balik"); }, 460);
+}
+document.querySelectorAll(".jd-ubin").forEach(jdBangun);
+let jdKunci = "";
 function gambarDigital(d) {
-  const jam = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-  const detik = String(d.getSeconds()).padStart(2, "0");
-  if ($("jam-digital-waktu").textContent !== jam) $("jam-digital-waktu").textContent = jam;
-  $("jam-digital-detik").textContent = detik;
+  const hh = jmDua(d.getHours()), mm = jmDua(d.getMinutes()), ss = jmDua(d.getSeconds());
+  jdSet($("jd-h1"), hh[0]); jdSet($("jd-h2"), hh[1]); jdSet($("jd-m1"), mm[0]); jdSet($("jd-m2"), mm[1]); jdSet($("jd-s1"), ss[0]); jdSet($("jd-s2"), ss[1]);
+  const label = "Pukul " + hh + ":" + mm;
+  if ($("jd-tiles").getAttribute("aria-label") !== label) $("jd-tiles").setAttribute("aria-label", label);
+  const info = sholatBerikut(d), kotak = $("jd-sholat");
+  kotak.hidden = !info;
+  if (!info) { jdKunci = ""; return; }
+  $("jd-nama").textContent = info.nama + " " + info.hm;
+  const menitSisa = Math.floor(info.sisa / 60), j = Math.floor(menitSisa / 60);
+  $("jd-mundur").textContent = (j ? j + " j " : "") + (menitSisa % 60) + " m lagi";
+  $("jd-bar").style.width = info.persen.toFixed(1) + "%";
+  $("jd-bar-induk").setAttribute("aria-valuenow", String(Math.round(info.persen)));
+  const kunci = info.daftar.map((x) => x.hm).join();
+  if (kunci !== jdKunci) {
+    jdKunci = kunci;
+    $("jd-lima").replaceChildren(...info.daftar.map((x) => { const el = document.createElement("div"); const b = document.createElement("b"); b.textContent = x.hm; el.append(b, x.nama); return el; }));
+  }
+  Array.from($("jd-lima").children).forEach((el, i) => el.classList.toggle("ini", i === info.i));
 }
 function terapkanGayaJam() {
   const digital = jamGaya === "digital";
@@ -866,13 +953,20 @@ function terapkanGayaJam() {
   $("jam-digital").hidden = !digital;
   $("jam-gaya").textContent = digital ? "Analog" : "Digital";
   $("jam-gaya").setAttribute("aria-pressed", String(digital));
-  gambarDigital(new Date());
+  jamLoop(); // mulai ulang putaran gambar untuk gaya yang dipilih
+}
+let jamRaf = 0, jamBingkai = 0;
+// Analog: digambar ±30 kali per detik agar jarum detik menyapu halus (sekali per detik bila gerakan dikurangi). Digital: sekali per detik.
+function jamBingkaiLoop(t) {
+  if (document.hidden || jamGaya === "digital") return;
+  if (t - jamBingkai >= 33) { jamBingkai = t; gambarJam(new Date()); }
+  jamRaf = requestAnimationFrame(jamBingkaiLoop);
 }
 function jamLoop() {
-  clearTimeout(jamTimer);
+  clearTimeout(jamTimer); cancelAnimationFrame(jamRaf);
   const d = new Date();
-  if (jamGaya === "digital") gambarDigital(d);
-  else gambarJam(d);
+  if (jamGaya === "digital") gambarDigital(d); else gambarJam(d);
+  if (jamGaya === "analog" && jamGerak) { jamRaf = requestAnimationFrame(jamBingkaiLoop); return; }
   jamTimer = setTimeout(jamLoop, 1000 - (d.getTime() % 1000) + 5);
 }
 window.addEventListener("resize", () => { jamUkur(); jamLoop(); });

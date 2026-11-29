@@ -75,9 +75,41 @@ body {
 .jam { position: relative; }
 .jam-gaya { position: absolute; top: 12px; right: 12px; font-size: 12px; min-height: 26px; padding: 3px 10px; }
 .jam-canvas[hidden] { display: none; }
-.jam-digital { margin: 14px 0 10px; font-weight: 600; font-size: clamp(56px, 17vw, 96px); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.jam-digital { margin: 32px 0 10px; display: grid; gap: 14px; justify-items: center; }
 .jam-digital[hidden] { display: none; }
-.jam-digital-detik { margin-left: 6px; font-size: 0.32em; font-weight: 500; opacity: 0.8; vertical-align: 0.9em; }
+/* Jam digital: ubin flip kaca (terbelah di garis tengah: bagian atas jatuh, bagian bawah terbuka) */
+.jd-tiles { --w: clamp(30px, 9.4vw, 50px); display: flex; align-items: center; justify-content: center; gap: calc(var(--w) * 0.1); }
+.jd-ubin { --dasar: rgba(30, 20, 66, 0.88); position: relative; display: block; width: var(--w); height: calc(var(--w) * 1.45); perspective: 260px;
+  font-weight: 600; font-size: calc(var(--w) * 0.95); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 2px 10px rgba(30, 10, 80, 0.45);
+  filter: drop-shadow(0 10px 16px rgba(6, 3, 20, 0.35)); }
+.jd-ubin .s, .jd-ubin .k { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.3); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.jd-ubin .at { top: 0; border-radius: calc(var(--w) * 0.26) calc(var(--w) * 0.26) 0 0; border-bottom: 0; transform-origin: 50% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12)), var(--dasar); box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.6); }
+.jd-ubin .bw { bottom: 0; border-radius: 0 0 calc(var(--w) * 0.26) calc(var(--w) * 0.26); border-top: 0; transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.16)), var(--dasar); box-shadow: inset 0 -1px 1px rgba(255, 255, 255, 0.14); }
+.jd-ubin .d { position: absolute; left: 0; right: 0; top: 0; height: 200%; display: grid; place-items: center; line-height: 1; }
+.jd-ubin .bw .d { top: -100%; }
+.jd-ubin .k { display: none; }
+.jd-ubin::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(10, 5, 40, 0.45); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18); z-index: 5; }
+.jd-ubin.balik .k { display: block; }
+.jd-ubin.balik .k.at { z-index: 3; animation: jdJatuhAtas 0.22s ease-in forwards; }
+.jd-ubin.balik .k.bw { z-index: 2; transform: rotateX(90deg); animation: jdBukaBawah 0.22s ease-out 0.22s forwards; }
+@keyframes jdJatuhAtas { from { transform: rotateX(0); filter: brightness(1); } to { transform: rotateX(-90deg); filter: brightness(0.55); } }
+@keyframes jdBukaBawah { from { transform: rotateX(90deg); filter: brightness(0.55); } to { transform: rotateX(0); filter: brightness(1); } }
+.jd-titik { display: grid; gap: calc(var(--w, 40px) * 0.22); padding: 0 2px; }
+.jd-titik i { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); }
+.jd-sholat { width: 100%; display: grid; gap: 12px; text-align: left; }
+.jd-sholat[hidden] { display: none; }
+.jd-berikut { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.jd-berikut b { font-weight: 600; font-size: 17px; color: #43d6a0; }
+.jd-berikut span { font-size: 13px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.jd-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
+.jd-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #2fbf8f, #b6f5de); box-shadow: 0 0 10px rgba(67, 214, 160, 0.6); transition: width 0.6s; }
+.jd-lima { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; font-size: 12px; }
+.jd-lima div { padding: 6px 2px; border-radius: 12px; border: 1px solid transparent; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.jd-lima div b { display: block; font-weight: 500; font-size: 13px; }
+.jd-lima div.ini { opacity: 1; background: linear-gradient(180deg, rgba(67, 214, 160, 0.3), rgba(67, 214, 160, 0.1)); border-color: rgba(190, 255, 230, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+@media (prefers-reduced-motion: reduce) { .jd-ubin.balik .k { display: none; } .jd-bar i { transition: none; } }
 .jam-canvas { display: block; width: clamp(190px, 62vw, 260px); height: auto; aspect-ratio: 1 / 1; margin: 0 auto 4px; }
 .date { margin-top: 4px; font-size: 15px; opacity: 0.85; }
 .quote { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); }

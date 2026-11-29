@@ -30,7 +30,21 @@
       <section class="jam" aria-label="Jam dan kata-kata">
         <button id="jam-gaya" class="pins-btn jam-gaya" type="button" aria-pressed="false">Digital</button>
         <canvas id="jam-canvas" class="jam-canvas" role="img" aria-label="Jam"></canvas>
-        <div id="jam-digital" class="jam-digital" hidden><span id="jam-digital-waktu"></span><span id="jam-digital-detik" class="jam-digital-detik"></span></div>
+        <div id="jam-digital" class="jam-digital" hidden>
+          <div id="jd-tiles" class="jd-tiles" role="img" aria-label="Jam digital">
+            <span class="jd-ubin" id="jd-h1">0</span><span class="jd-ubin" id="jd-h2">0</span>
+            <span class="jd-titik" aria-hidden="true"><i></i><i></i></span>
+            <span class="jd-ubin" id="jd-m1">0</span><span class="jd-ubin" id="jd-m2">0</span>
+            <span class="jd-titik" aria-hidden="true"><i></i><i></i></span>
+            <span class="jd-ubin" id="jd-s1">0</span><span class="jd-ubin" id="jd-s2">0</span>
+          </div>
+          <!-- Sholat berikutnya, bilah jarak, dan lima waktu: tampil hanya bila jadwal sholat sudah dimuat -->
+          <div id="jd-sholat" class="jd-sholat" hidden>
+            <div class="jd-berikut"><b id="jd-nama"></b><span id="jd-mundur"></span></div>
+            <div id="jd-bar-induk" class="jd-bar" role="progressbar" aria-label="Jarak ke sholat berikutnya" aria-valuemin="0" aria-valuemax="100"><i id="jd-bar"></i></div>
+            <div id="jd-lima" class="jd-lima"></div>
+          </div>
+        </div>
         <div id="date" class="date"></div>
         <figure class="quote">
           <blockquote id="quote-text"></blockquote>
