@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Stok Negatif
 // @namespace    partdistro.erzap.stoknegatif
-// @version      1.2.6
+// @version      1.2.9
 // @description  Tombol "Stok Negatif" di halaman Daftar Data Produk ERZAP (dibuka dari menu Audit Stok di produks.js), khusus role pusat (pilih toko dulu): daftar stok toko < 0, solusi (Cek Gudang / Buat BA), form BA Stok In & Stok Out, dan analisa.
 // @author       PartDistro Indonesia
 // @match        https://*.erzap.com/produks*
@@ -198,7 +198,7 @@ body.sm-open{overflow:hidden!important}
 #sm-akt-modal .c{text-align:center}#sm-akt-modal .n{text-align:center;font-weight:600}
 #sm-akt-modal .neg{color:#d33}#sm-akt-modal .pos{color:#0a7d2c}
 #sm-akt-modal .sm-am-scroll{max-height:300px;overflow-y:auto;overscroll-behavior:contain}
-#sm-akt-modal .sm-am-box{width:min(960px,96vw);height:min(86vh,900px)}
+#sm-akt-modal .sm-am-box{width:min(960px,96vw);height:min(86vh,900px);height:min(86dvh,900px)}
 #sm-akt-modal .sm-am-body{contain:content;-webkit-overflow-scrolling:touch}
 #sm-akt-modal .sm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 #sm-akt-modal .sm-cards .sm-card{min-width:0}
@@ -210,11 +210,54 @@ body.sm-open{overflow:hidden!important}
 #sm-akt-modal .sm-am-hist{min-width:800px}
 #sm-akt-modal .sm-am-hist td:nth-child(4){width:1%;white-space:normal}
 #sm-akt-modal .sm-am-hist td:nth-child(2){white-space:normal;word-break:break-all;width:calc(11.5ch + 12px);min-width:calc(11.5ch + 12px);max-width:calc(11.5ch + 12px)}
-@media (max-width:820px){#sm-akt-modal .sm-am-grid{grid-template-columns:1fr}#sm-akt-modal .sm-am-head,#sm-akt-modal .sm-am-body,#sm-akt-modal .sm-am-foot{padding-left:10px;padding-right:10px}#sm-akt-modal .sm-am-box{height:94vh;width:98vw}}
+@media (max-width:820px){#sm-akt-modal .sm-am-grid{grid-template-columns:1fr;gap:0}#sm-akt-modal .sm-am-head,#sm-akt-modal .sm-am-body,#sm-akt-modal .sm-am-foot{padding-left:10px;padding-right:10px}#sm-akt-modal .sm-am-box{height:94vh;height:94dvh;max-height:94dvh;width:98vw}
+#sm-akt-modal .sm-am-foot{flex-wrap:wrap}
+#sm-akt-modal .sm-am-scroll{max-height:none;overflow:visible}
+#sm-akt-modal .sm-am-hist{min-width:0}
+#sm-akt-modal .sm-am-hist thead{display:none}
+#sm-akt-modal .sm-am-hist,#sm-akt-modal .sm-am-hist tbody,#sm-akt-modal .sm-am-hist tr{display:block}
+#sm-akt-modal .sm-am-hist tr{border:1px solid #e3e6ea;border-radius:6px;margin-bottom:8px;padding:4px 8px}
+#sm-akt-modal .sm-am-hist td,#sm-akt-modal .sm-am-hist td:first-child,#sm-akt-modal .sm-am-hist td:nth-child(2),#sm-akt-modal .sm-am-hist td:nth-child(4){display:flex;gap:8px;width:auto!important;min-width:0!important;max-width:none!important;border:0;padding:2px 0;text-align:left!important;white-space:normal;word-break:break-word}
+#sm-akt-modal .sm-am-hist td::before{content:attr(data-l);flex:0 0 72px;color:#888;font-size:11.5px;font-weight:400}
+#sm-akt-modal .sm-am-hist td br{display:none}}
 .sm-toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#323232;color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;z-index:100004;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 body.sm-open .ui-dialog{z-index:100002!important}
 body.sm-open .ui-widget-overlay{z-index:100001!important}
 #sm-cari-res .sm-scroll{max-height:320px;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;border-bottom:2px solid #8f98a3}
+@media (max-width:700px){
+#sm-ana .sm-kat thead{display:none}
+#sm-ana .sm-kat,#sm-ana .sm-kat tbody,#sm-ana .sm-kat tr{display:block}
+#sm-ana .sm-kat tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;border:1px solid #e3e6ea;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+#sm-ana .sm-kat td{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border:0;padding:2px 0;white-space:normal;text-align:left}
+#sm-ana .sm-kat td:first-child{grid-column:1/-1;font-weight:600;word-break:break-word}
+#sm-ana .sm-kat td:nth-child(4){grid-column:1/-1;width:auto!important;padding:4px 0}
+#sm-ana .sm-kat td:nth-child(4) .sm-bar{width:100%}
+#sm-ana .sm-kat td[data-l]::before{content:attr(data-l);color:#888;font-size:12px;font-weight:400}
+/* layar sempit: tabel Data / Lakukan Cek / Buat BA / hasil cari jadi kartu per baris (tanpa geser samping) */
+#sm-main thead,#sm-ba thead,#sm-bo thead,#sm-cari-res table thead{display:none}
+#sm-main,#sm-ba,#sm-bo,#sm-cari-res table,#sm-main tbody,#sm-ba tbody,#sm-bo tbody,#sm-cari-res table tbody,#sm-main tr,#sm-ba tr,#sm-bo tr,#sm-cari-res table tr{display:block}
+#sm-main tr,#sm-ba tr,#sm-bo tr,#sm-cari-res table tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;border:1px solid #e3e6ea;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fff}
+#sm-main td,#sm-ba td,#sm-bo td,#sm-cari-res table td{display:flex;flex-direction:column;border:0!important;padding:0;min-width:0!important;max-width:none!important;width:auto!important;white-space:normal;word-break:break-word;text-align:left;order:2}
+#sm-main td:nth-child(1),#sm-ba td:nth-child(1),#sm-bo td:nth-child(1),#sm-cari-res table td:nth-child(1){order:0;flex-direction:row;gap:3px;font-size:11px;color:#888}
+#sm-main td:nth-child(1)::before,#sm-ba td:nth-child(1)::before,#sm-bo td:nth-child(1)::before,#sm-cari-res table td:nth-child(1)::before{content:'No '}
+#sm-main td:nth-child(2),#sm-ba td:nth-child(2),#sm-bo td:nth-child(2),#sm-cari-res table td:nth-child(2){order:0;grid-column:span 2;font-size:11px;color:#666;font-family:Menlo,Consolas,monospace}
+#sm-main td:nth-child(3),#sm-ba td:nth-child(3),#sm-bo td:nth-child(3),#sm-cari-res table td:nth-child(3){order:1;grid-column:1/-1;font-weight:600;font-size:13px}
+#sm-main td:nth-child(7),#sm-ba td:nth-child(7),#sm-bo td:nth-child(7),#sm-cari-res table td:nth-child(7){order:3;grid-column:1/-1}
+#sm-main td:nth-child(8),#sm-ba td:nth-child(8),#sm-bo td:nth-child(8),#sm-cari-res table td:nth-child(8){order:4;grid-column:1/-1;align-items:flex-end}
+#sm-main td:nth-child(n+4)::before,#sm-ba td:nth-child(n+4)::before,#sm-bo td:nth-child(n+4)::before,#sm-cari-res table td:nth-child(n+4)::before{color:#888;font-size:11px;font-weight:400}
+#sm-main td:nth-child(4)::before,#sm-cari-res td:nth-child(4)::before{content:'Stok Toko'}
+#sm-main td:nth-child(5)::before,#sm-cari-res td:nth-child(5)::before{content:'Stok Gudang'}
+#sm-main td:nth-child(6)::before{content:'Total Min'}
+#sm-cari-res td:nth-child(6)::before{content:'Total'}
+#sm-main td:nth-child(7)::before{content:'Solusi'}
+#sm-ba td:nth-child(4)::before,#sm-bo td:nth-child(4)::before{content:'Stok Program'}
+#sm-ba td:nth-child(5)::before,#sm-bo td:nth-child(5)::before{content:'Stok Real'}
+#sm-ba td:nth-child(6)::before,#sm-bo td:nth-child(6)::before{content:'Selisih'}
+#sm-ba td:nth-child(7)::before,#sm-bo td:nth-child(7)::before{content:'Keterangan'}
+#sm-ba input.num,#sm-bo input.num{width:100%}
+#sm-main td .sm-cekbtn{float:none;margin-left:0;align-self:flex-start}
+#sm-cari-res .sm-scroll{max-height:none;overflow:visible}
+}
 @media (max-width:900px){
 #sm-box{width:98vw;max-width:98vw}
 .sm-head{padding:8px 10px!important;flex-wrap:wrap;gap:6px}
@@ -499,7 +542,7 @@ body.sm-open .ui-widget-overlay{z-index:100001!important}
       (anomali.length ? '<div class="sm-panel"><h4>Transaksi Tidak Nyambung</h4><table><thead><tr><th>Tanggal</th><th>Kode</th><th>Jenis</th><th>Masalah</th></tr></thead><tbody>' +
         anomali.map(({ x, why }) => `<tr style="background:#fff8ec"><td style="line-height:1.35">${esc(x.tglTxt).replace(' ', '<br><span style="color:#888">')}</span></td><td>${esc(x.kode)}</td><td>${esc(x.jenis)}</td><td style="white-space:normal">${esc(why)}</td></tr>`).join('') + '</tbody></table></div>' : '') +
       '<div class="sm-panel"><h4>Riwayat (terbaru di atas)</h4><div class="sm-am-scroll"><table class="sm-am-hist"><thead><tr><th>Tanggal</th><th>Kode</th><th>Operator</th><th>Jenis</th><th class="c">Awal</th><th class="c">Jumlah</th><th class="c">Akhir</th><th>Keterangan</th></tr></thead><tbody>' +
-        [...asc].reverse().map(x => `<tr${x === mulaiNeg ? ' style="background:#fff4f4"' : ''}><td style="line-height:1.35">${esc(x.tglTxt).replace(' ', '<br><span style="color:#888">')}</span></td><td>${esc(x.kode)}</td><td style="white-space:normal">${esc(x.op)}</td><td>${esc(x.jenis)}</td><td class="c">${fmtN(x.awal)}</td><td class="n ${x.jml < 0 ? 'neg' : 'pos'}">${x.jml > 0 ? '+' : ''}${fmtN(x.jml)}</td><td class="n${x.akhir < 0 ? ' neg' : ''}">${fmtN(x.akhir)}</td><td style="white-space:normal">${esc(x.ket)}</td></tr>`).join('') +
+        [...asc].reverse().map(x => `<tr${x === mulaiNeg ? ' style="background:#fff4f4"' : ''}><td data-l="Tanggal" style="line-height:1.35">${esc(x.tglTxt).replace(' ', '<br><span style="color:#888">')}</span></td><td data-l="Kode">${esc(x.kode)}</td><td data-l="Operator" style="white-space:normal">${esc(x.op)}</td><td data-l="Jenis">${esc(x.jenis)}</td><td data-l="Awal" class="c">${fmtN(x.awal)}</td><td data-l="Jumlah" class="n ${x.jml < 0 ? 'neg' : 'pos'}">${x.jml > 0 ? '+' : ''}${fmtN(x.jml)}</td><td data-l="Akhir" class="n${x.akhir < 0 ? ' neg' : ''}">${fmtN(x.akhir)}</td><td data-l="Keterangan" style="white-space:normal">${esc(x.ket)}</td></tr>`).join('') +
       '</tbody></table></div><p style="margin:6px 0 0;font-size:12px;color:#888">Baris merah muda = transaksi yang membuat stok jadi negatif. Data diambil dari halaman pertama Aktifitas Stok ERZAP (maks. 50 transaksi terakhir).</p></div>';
   }
 
@@ -648,8 +691,8 @@ body.sm-open .ui-widget-overlay{z-index:100001!important}
         card(uTutup, 'Unit bisa ditutup dari gudang', '#0a7d2c') +
         card(uSisa, 'Sisa unit perlu BA', '#c25e00') +
       '</div>' +
-      '<div class="sm-panel"><h4>Per Kategori</h4><table><thead><tr><th>Kategori</th><th class="c">Produk</th><th class="c">Unit Negatif</th><th></th><th class="c">Perlu Dicek</th><th class="c">Buat BA</th></tr></thead><tbody>' +
-        kat.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="c">${v.n}</td><td class="n neg">${v.u}</td><td style="width:30%"><div class="sm-bar"><span style="width:${v.u / maxU * 100}%"></span></div></td><td class="n pos">${v.cek}</td><td class="n" style="color:#c25e00">${v.ba}</td></tr>`).join('') +
+      '<div class="sm-panel"><h4>Per Kategori</h4><table class="sm-kat"><thead><tr><th>Kategori</th><th class="c">Produk</th><th class="c">Unit Negatif</th><th></th><th class="c">Perlu Dicek</th><th class="c">Buat BA</th></tr></thead><tbody>' +
+        kat.map(([k, v]) => `<tr><td>${esc(k)}</td><td data-l="Produk" class="c">${v.n}</td><td data-l="Unit Negatif" class="n neg">${v.u}</td><td style="width:30%"><div class="sm-bar"><span style="width:${v.u / maxU * 100}%"></span></div></td><td data-l="Perlu Dicek" class="n pos">${v.cek}</td><td data-l="Buat BA" class="n" style="color:#c25e00">${v.ba}</td></tr>`).join('') +
       '</tbody></table></div>';
   }
 

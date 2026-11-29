@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Cek Pemindahan (Lihat Stok)
 // @namespace    partdistro.erzap
-// @version      1.9.6
+// @version      1.9.8
 // @description  Tombol "Cek Pemindahan" di halaman Daftar Data Produk (dibuka dari menu Audit Stok di produks.js), khusus role pusat: pilih GUDANG, scan semua produk stok > 0 (jeda 4 detik antar halaman), tampilkan aktifitas terakhir; pemindahan dalam periode tanggal disembunyikan.
 // @match        https://*.erzap.com/produks*
 // @grant        none
@@ -207,6 +207,35 @@
   .cg-akt-scroll th, .cg-akt-scroll td{white-space:normal!important;min-width:0!important;padding:6px;border:1px solid #dee2e6;vertical-align:top;text-align:left}
   .cg-akt-scroll th{background:#ececec;font-weight:700;position:sticky;top:0;z-index:1}
   .cg-akt-scroll td:first-child{width:90px}
+  /* layar sempit: tabel hasil jadi kartu per baris (tanpa geser samping), bar dan statistik boleh turun baris */
+  @media (max-width: 700px){
+    .cg-tbl{min-width:0;display:block}
+    .cg-tbl thead{display:none}
+    .cg-tbl tbody{display:block}
+    .cg-tbl tbody tr:not(.cg-recent){display:grid}
+    .cg-modal.show-all .cg-tbl tr.cg-recent{display:grid}
+    .cg-tbl tbody tr{grid-template-columns:1fr 1fr;gap:4px 10px;border:1px solid #ddd;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+    .cg-tbl td,.cg-tbl td:first-child{display:block;border:0;padding:0;text-align:left!important;min-width:0}
+    .cg-tbl td:nth-child(1){order:0;grid-column:1/-1;font-size:10px;color:#888}
+    .cg-tbl td:nth-child(1)::before{content:'No '}
+    .cg-tbl td:nth-child(2){order:1;grid-column:1/-1}
+    .cg-tbl td:nth-child(3){order:2;grid-column:1/-1}
+    .cg-tbl td:nth-child(4){order:3}
+    .cg-tbl td:nth-child(5){order:4}
+    .cg-tbl td:nth-child(6){order:5;grid-column:1/-1}
+    .cg-tbl td:nth-child(n+3)::before{display:block;color:#888;font-size:10px;font-weight:400}
+    .cg-tbl td:nth-child(3)::before{content:'Aktifitas Terakhir'}
+    .cg-tbl td:nth-child(4)::before{content:'Operator'}
+    .cg-tbl td:nth-child(5)::before{content:'Stok Akhir'}
+    .cg-tbl td:nth-child(6)::before{content:'Keterangan'}
+    .cg-bar,.cg-stats{flex-wrap:wrap}
+    .cg-gdwrap{flex:1 1 100%;margin-right:0}
+    .cg-gd{min-width:0;flex:1 1 auto;width:100%}
+    .cg-op{min-width:0}
+    .cg-opwrap{flex-wrap:wrap;margin-right:0}
+    .cg-dp{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto}
+    .cg-foot .cg-info{font-size:11px}
+  }
 `;
   const st = document.createElement('style');
   st.textContent = css;
@@ -229,7 +258,7 @@
   };
 
   // ===== Data dari halaman Lihat Stok (form pencarian + daftar gudang) =====
-  const SCRIPT_VERSION = '1.9.6';   // samakan dengan @version di atas (tampil di header popup)
+  const SCRIPT_VERSION = '1.9.8';   // samakan dengan @version di atas (tampil di header popup)
   const LS_URL = '/produk_gudangs/lihat_stok/new';
   const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
   // field form yang dipertahankan; filter lain dikosongkan. idoutlet_own dikosongkan = semua outlet
@@ -667,6 +696,18 @@
     const body = ov.querySelector('.cg-body');
     const stats = ov.querySelector('.cg-opwrap'); // dropdown operator (di sebelah kiri Periode)
     let opFilter = ''; // operator yang sedang difilter ('' = semua)
+    // Periode pemindahan baru tampil setelah scan selesai (atau dihentikan); selama scan / sebelum scan disembunyikan.
+    // Baris bar statistik ikut disembunyikan kalau periode dan dropdown operator sama-sama tidak tampil.
+    const statsBar = ov.querySelector('.cg-stats');
+    const periodEl = ov.querySelector('.cg-period');
+    let selesai = false;
+    const syncPeriode = () => {
+      periodEl.style.display = selesai ? '' : 'none';
+      statsBar.style.display = (selesai || stats.style.display === 'flex') ? '' : 'none';
+    };
+    new MutationObserver(syncPeriode).observe(stats, { attributes: true, attributeFilter: ['style'] });
+    const setSelesai = (v) => { selesai = v; syncPeriode(); };
+    syncPeriode();
 
     let running = false;
     let stopReq = false;
@@ -760,7 +801,7 @@
 
     // isi dropdown Gudang (semua outlet); pilihan terakhir diingat
     const gdSel = ov.querySelector('.cg-gd');
-    const emptyMsg = () => { stats.style.display = 'none'; stats.innerHTML = ''; ov.querySelector('.cg-info').textContent = '';
+    const emptyMsg = () => { setSelesai(false); stats.style.display = 'none'; stats.innerHTML = ''; ov.querySelector('.cg-info').textContent = '';
       tg.style.display = 'none'; status.textContent = '';
       body.innerHTML = '<div class="cg-empty">Pilih Gudang lalu klik <b>Scan semua halaman</b>.</div>'; };
     loadTemplate().then((t) => {
@@ -873,7 +914,7 @@
     }
 
     const begin = () => {
-      running = true; stopReq = false; done = 0; finishedWord = '';
+      running = true; stopReq = false; done = 0; finishedWord = ''; setSelesai(false);
       gdSel.disabled = true; setBtn('stop');
     };
     let lastTotal = 0;
@@ -901,6 +942,7 @@
       setToggle(); updateStats(); applyOpFilter(); renumber();
       running = false;
       gdSel.disabled = false;
+      setSelesai(true);
     };
 
     async function run(st) {
