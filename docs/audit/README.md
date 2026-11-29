@@ -53,3 +53,4 @@ Setiap audit repo ini disimpan di folder ini, supaya bisa dijadikan acuan audit 
 - [2026-11-29-board.md](2026-11-29-board.md): penggabungan Aistim Board ke Aistim Tool (tab baru, saklar Board, jam, lokasi sholat, build dan privasi), dengan uji ulang `fixtures/2026-11-29-board.js`.
 - [2026-11-29-board-tindak-lanjut.md](2026-11-29-board-tindak-lanjut.md): status temuan audit board setelah perbaikan (kalender, Nominatim, laju jam), dengan uji ulang `fixtures/2026-11-29-board-tindak-lanjut.js`.
 - [2026-11-29-searchable-select.md](2026-11-29-searchable-select.md): audit skrip `scripts/searchable_select.js` 1.0.0 (combobox pengganti `<select>`, hak akses, ketergantungan `.trk5-pop`).
+- [2026-11-29-searchable-select-tindak-lanjut.md](2026-11-29-searchable-select-tindak-lanjut.md): status temuan audit searchable-select setelah perbaikan (1.0.1), dengan uji ulang `fixtures/2026-11-29-searchable-select.js`.
