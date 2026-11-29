@@ -786,7 +786,7 @@ const jamCanvas = $("jam-canvas");
 const jamCtx = jamCanvas.getContext("2d");
 let jamS = 0, jamDpr = 1, jamTimer = 0;
 const jamLogo = new Image();
-jamLogo.src = "icons/icon128.png";
+jamLogo.src = "../icons/icon128.png";
 jamLogo.onload = () => gambarJam(new Date());
 function jamUkur() {
   const r = jamCanvas.getBoundingClientRect();
