@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aistim Board</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Latar gelombang: aktif hanya saat pilihan "Gelombang" dipakai (script.js) -->
+  <canvas id="fx" class="fx" aria-hidden="true" hidden></canvas>
+  <!-- Gelembung: aktif hanya untuk latar foto yang punya flag "gelembung" (script.js) -->
+  <canvas id="gel" class="fx" aria-hidden="true" hidden></canvas>
+  <!-- Adegan canvas (hujan, salju, dan lainnya): aktif hanya saat dipilih (script.js) -->
+  <canvas id="adegan" class="fx" aria-hidden="true" hidden></canvas>
+  <!-- Efek air: riak kecil mengikuti gerak kursor, di atas semua jenis latar (script.js) -->
+  <canvas id="air" class="fx" aria-hidden="true" hidden></canvas>
+  <!-- Latar animasi (demo CodePen): di belakang kartu, klik area kosong tetap masuk ke demo -->
+  <iframe id="efek-iframe" class="efek-iframe" title="Latar animasi" aria-hidden="true" tabindex="-1" hidden></iframe>
+  <iframe id="efek-iframe-2" class="efek-iframe" title="Latar animasi kedua" aria-hidden="true" tabindex="-1" hidden></iframe>
+  <!-- Gelombang yang mengikuti kursor/sentuhan: lapisan di atas semua, tidak menangkap klik -->
+  <canvas id="kursor-gelombang" class="kursor-gelombang" aria-hidden="true"></canvas>
+  <main class="halaman">
+
+    <div class="atas">
+      <!-- Kartu atas: jam dan kata-kata -->
+      <section class="jam" aria-label="Jam dan kata-kata">
+        <button id="jam-gaya" class="pins-btn jam-gaya" type="button" aria-pressed="false">Digital</button>
+        <canvas id="jam-canvas" class="jam-canvas" role="img" aria-label="Jam"></canvas>
+        <div id="jam-digital" class="jam-digital" hidden><span id="jam-digital-waktu"></span><span id="jam-digital-detik" class="jam-digital-detik"></span></div>
+        <div id="date" class="date"></div>
+        <figure class="quote">
+          <blockquote id="quote-text"></blockquote>
+          <figcaption id="quote-author"></figcaption>
+        </figure>
+      </section>
+      <!-- Kartu jadwal sholat: di kanan jam (di bawah jam pada layar sempit). Data dari api.aladhan.com, per kota -->
+      <section id="sholat" class="sholat" aria-label="Jadwal sholat">
+        <button id="sholat-lihat" class="pins-btn sholat-lihat" type="button" aria-expanded="false" aria-controls="sholat-isi">Jadwal sholat ⤓</button>
+        <div id="sholat-isi" class="sholat-isi">
+        <div class="sholat-head">
+          <div>
+            <h2 class="sholat-judul">Jadwal Sholat</h2>
+            <div id="sholat-tanggal" class="sholat-tanggal"></div>
+            <div class="sholat-lokasi" title="Lokasi jadwal sholat"><svg class="sholat-ikon-lokasi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="sholat-lokasi-nama"></span></div>
+          </div>
+          <div class="sholat-pilih">
+            <select id="sholat-kota" class="sholat-kota" aria-label="Kota atau lokasi jadwal sholat"></select>
+            <button id="sholat-deteksi" class="pins-btn" type="button">Deteksi</button>
+          </div>
+        </div>
+        <ul id="sholat-daftar" class="sholat-daftar"></ul>
+        <p id="sholat-info" class="sholat-info" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="pins" aria-label="Menu">
+      <!-- Kartu berbalik: depan = menu untuk dibuka, belakang = atur (ubah, hapus, tambah) -->
+      <div id="flip" class="flip">
+        <div id="flip-in" class="flip-in">
+          <div id="face-depan" class="face depan">
+            <div class="pins-head">
+              <h2>Menu</h2>
+              <button id="btn-flip" class="pins-btn" type="button" aria-controls="face-belakang" aria-expanded="false">Atur ⟲</button>
+            </div>
+            <div id="pin-grid" class="pin-grid"></div>
+          </div>
+          <div id="face-belakang" class="face belakang">
+            <div class="pins-head">
+              <h2>Atur menu</h2>
+              <button id="btn-flip-balik" class="pins-btn pri" type="button">Selesai ⟲</button>
+            </div>
+            <section class="latar" aria-label="Latar halaman">
+              <div class="latar-head"><span>Latar</span><small id="latar-nama"></small><button id="latar-hapus" class="pins-btn" type="button" hidden>Hapus latar ini</button></div>
+              <div id="latar-pilih" class="latar-pilih" role="radiogroup" aria-label="Pilih latar"></div>
+              <label class="latar-harian"><input id="latar-harian" type="checkbox"> Ganti otomatis tiap hari</label>
+            </section>
+            <p id="pin-kosong" class="pins-kosong" hidden>Belum ada menu.</p>
+            <div id="pin-wrap" class="tabel-wrap">
+              <table class="tabel">
+                <thead><tr><th class="th-ikon">Ikon</th><th>Nama</th><th>Link</th><th class="th-aksi"><span class="sr">Aksi</span></th></tr></thead>
+                <tbody id="pin-list"></tbody>
+              </table>
+            </div>
+            <div class="sumber">
+              <small id="sumber-info" role="status"></small>
+              <button id="sumber-segar" class="pins-btn" type="button">Segarkan</button>
+            </div>
+            <small id="ver" class="ver"></small>
+          </div>
+        </div>
+      </div>
+      <p id="msg" class="msg" role="status"></p>
+    </section>
+    <!-- Kalender libur Indonesia (publik): panel tertutup, dibuka lewat "Lihat semua" seperti Radio -->
+    <section id="kalender" class="radio kalender" aria-label="Kalender libur">
+      <div class="radio-bar">
+        <span class="radio-judul">Kalender libur Indonesia</span>
+        <button id="kalender-lihat" class="pins-btn" type="button" aria-expanded="false" aria-controls="kalender-iframe">Lihat semua ⤓</button>
+      </div>
+      <div class="radio-kotak kalender-kotak">
+        <iframe id="kalender-iframe" src="https://calendar.google.com/calendar/embed?src=id.indonesian%23holiday%40group.v.calendar.google.com&amp;ctz=Asia%2FJakarta&amp;mode=AGENDA&amp;showTitle=0&amp;showPrint=0&amp;showCalendars=0&amp;showTz=0" title="Kalender libur Indonesia (Google Calendar)" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        <!-- Tombol tambah acara di atas iframe, menutupi tombol + milik Google; membuka di tab yang sama -->
+        <a id="kalender-tambah" class="pins-btn pri kalender-plus" href="https://calendar.google.com/calendar/u/0/r/eventedit">+ Tambah acara</a>
+      </div>
+    </section>
+
+    <!-- Radio: pemutar RadioTune.fm, di bawah menu -->
+    <section id="radio" class="radio" aria-label="Radio">
+      <div class="radio-bar">
+        <span class="radio-judul">Radio</span>
+        <button id="radio-lihat" class="pins-btn" type="button" aria-expanded="false" aria-controls="radio-iframe">Lihat semua ⤓</button>
+      </div>
+      <div class="radio-kotak">
+        <iframe id="radio-iframe" data-src="https://www.radiotune.fm/id-id/" title="RadioTune.fm" allow="autoplay" referrerpolicy="no-referrer"></iframe>
+      </div>
+    </section>
+
+  </main>
+
+  <dialog id="dlg-pin">
+    <form method="dialog" id="form-pin">
+      <h2 id="pin-title">Tambah menu</h2>
+      <label>Nama
+        <input id="pin-nama" type="text" maxlength="30" placeholder="Kosong: pakai nama situs" autocomplete="off">
+      </label>
+      <label>Link
+        <input id="pin-url" type="text" inputmode="url" maxlength="500" placeholder="https://contoh.com" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      </label>
+      <div class="pin-row">
+        <span id="pin-preview" class="pin-ic"></span>
+        <small id="pin-info">Ikon diambil otomatis dari situs (favicon Google) setelah link diisi.</small>
+      </div>
+      <details id="pin-lain">
+        <summary>Ikon sendiri (opsional)</summary>
+        <label>Emoji atau huruf
+          <input id="pin-ikon" type="text" maxlength="16" placeholder="mis. 🛒" autocomplete="off">
+        </label>
+        <small>Dipakai sebagai ganti favicon.</small>
+        <div class="pin-foto">
+          <label class="pin-foto-label">Atau unggah gambar
+            <input id="pin-foto" type="file" accept="image/*">
+          </label>
+          <div class="pin-foto-aksi">
+            <small id="pin-foto-info"></small>
+            <button type="button" id="pin-foto-hapus" class="danger" hidden>Hapus gambar</button>
+          </div>
+        </div>
+      </details>
+      <small id="pin-err" class="pin-err" role="alert"></small>
+      <menu>
+        <button type="button" id="pin-del" class="danger" hidden>Hapus</button>
+        <button type="button" id="pin-cancel">Batal</button>
+        <button type="submit" id="pin-ok" class="pri">Simpan</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-latar">
+    <form method="dialog" id="form-latar">
+      <h2>Latar dari link</h2>
+      <label>Link gambar (https)
+        <input id="latar-url" type="text" inputmode="url" maxlength="500" placeholder="https://contoh.com/foto.jpg" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      </label>
+      <label>Nama (opsional)
+        <input id="latar-judul-input" type="text" maxlength="24" placeholder="Kosong: nama situs" autocomplete="off">
+      </label>
+      <small>Gambar diambil dari situs tersebut setiap kali latar ini dipakai.</small>
+      <small id="latar-err" class="pin-err" role="alert"></small>
+      <menu>
+        <button type="button" id="latar-batal">Batal</button>
+        <button type="submit" id="latar-ok" class="pri">Simpan</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-hapus">
+    <form method="dialog" id="form-hapus">
+      <h2>Hapus menu</h2>
+      <p id="hapus-teks" class="hapus-teks"></p>
+      <menu>
+        <button type="button" id="hapus-batal">Batal</button>
+        <button type="submit" id="hapus-ok" class="danger" value="ya">Hapus</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

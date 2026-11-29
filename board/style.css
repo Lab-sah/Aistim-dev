@@ -1,0 +1,331 @@
+* { box-sizing: border-box; }
+
+:root {
+  /* Liquid Glass: kaca transparan dengan blur, tepi terang tipis, dan sudut sangat membulat */
+  --kaca: rgba(255, 255, 255, 0.05);
+  --kaca-tepi: rgba(255, 255, 255, 0.34);
+  --kaca-blur: blur(26px) saturate(180%);
+  /* Bayangan berlapis: dekat tipis + jauh lembut, plus sorot atas dan bayangan dalam di bawah agar kartu terlihat timbul */
+  --kaca-bayang: 0 2px 6px rgba(0, 0, 0, 0.14), 0 14px 36px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -10px 24px rgba(255, 255, 255, 0.04);
+  --kaca-radius: 28px;
+}
+body {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  margin: 0;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  color: #fff;
+  background: var(--latar, linear-gradient(160deg, #0a4a57 0%, #0b6672 48%, #08505b 100%));
+  background-attachment: fixed;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); /* teks di luar kartu tetap terbaca di atas foto yang terang */
+}
+
+/* Latar gelombang: kanvas di belakang seluruh halaman, tidak menangkap klik (klik tetap sampai ke kartu) */
+.fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+.fx[hidden] { display: none; }
+/* Kartu ikut bergerak mengikuti kursor (paralaks) dan bergoyang saat diklik. Memakai translate/scale, jadi tidak bentrok dengan transform kartu Atur. */
+.jam, .sholat, .flip, .radio {
+  translate: calc(var(--px, 0px) * var(--d, 1)) calc(var(--py, 0px) * var(--d, 1));
+  transition: scale 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.jam { --d: 0.6; }
+.sholat { --d: 0.9; }
+.flip { --d: 1.3; }
+.radio { --d: 0.8; }
+.riak-kartu { animation: riak-kartu 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay, 0s); }
+@keyframes riak-kartu {
+  0% { translate: 0 0; scale: 1; }
+  30% { translate: var(--dx, 0px) var(--dy, 0px); scale: 1.015; }
+  100% { translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jam, .sholat, .flip, .radio { translate: none; }
+  .riak-kartu { animation: none; }
+}
+.efek-iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; background: #000; }
+.efek-iframe[hidden] { display: none; }
+.efek-iframe.diatas-penuh { z-index: 2; pointer-events: none; background: transparent; transform: scale(1.3); transform-origin: 50% 50%; }
+.efek-iframe.gabung { mix-blend-mode: lighten; }
+.efek-iframe.diatas { inset: auto; left: -70px; top: -70px; width: 280px; height: 280px; z-index: 2; pointer-events: none; background: transparent; border-radius: 50%; }
+.kursor-gelombang { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+
+.halaman {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(16px, 5vh, 56px) 16px 24px;
+}
+
+.jam, .pins { width: 100%; max-width: 460px; }
+.pins { --ic: 44px; }
+
+/* Kartu atas: jam dan kata-kata */
+.jam { padding: 18px 20px 20px; border-radius: var(--kaca-radius); text-align: center; }
+.jam, .sholat, .face, .radio {
+  background: var(--kaca);
+  backdrop-filter: var(--kaca-blur);
+  -webkit-backdrop-filter: var(--kaca-blur);
+  border: 1px solid var(--kaca-tepi);
+  box-shadow: var(--kaca-bayang);
+}
+.jam { position: relative; }
+.jam-gaya { position: absolute; top: 12px; right: 12px; font-size: 12px; min-height: 26px; padding: 3px 10px; }
+.jam-canvas[hidden] { display: none; }
+.jam-digital { margin: 14px 0 10px; font-weight: 600; font-size: clamp(56px, 17vw, 96px); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.jam-digital[hidden] { display: none; }
+.jam-digital-detik { margin-left: 6px; font-size: 0.32em; font-weight: 500; opacity: 0.8; vertical-align: 0.9em; }
+.jam-canvas { display: block; width: clamp(190px, 62vw, 260px); height: auto; aspect-ratio: 1 / 1; margin: 0 auto 4px; }
+.date { margin-top: 4px; font-size: 15px; opacity: 0.85; }
+.quote { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.quote blockquote { margin: 0 auto; max-width: 34em; font-size: clamp(14px, 3.9vw, 18px); font-style: italic; line-height: 1.55; text-wrap: balance; }
+.quote figcaption { margin-top: 8px; font-size: clamp(11px, 3vw, 14px); letter-spacing: 0.02em; opacity: 0.7; }
+
+/* Atas: kartu jam. Kartu radio ada di bawah menu. */
+.atas { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.atas .jam { width: 100%; min-width: 0; box-sizing: border-box; }
+.radio { width: 100%; max-width: 460px; min-width: 0; box-sizing: border-box; }
+.radio { border-radius: var(--kaca-radius); overflow: hidden; }
+/* Tinggi tetap: hanya bagian atas RadioTune (kotak cari) yang tampil. */
+.radio-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.radio-bar .pins-btn { white-space: nowrap; }
+.radio-judul { font-size: 13px; letter-spacing: 0.04em; opacity: 0.85; }
+a.pins-btn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+/* Tombol tambah acara di atas iframe kalender: menutupi tombol + Google di pojok kanan bawah */
+.kalender-kotak { position: relative; }
+.kalender-plus { display: none; position: absolute; right: 12px; bottom: 12px; z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+.radio.terbuka .kalender-plus { display: inline-flex; align-items: center; }
+/* Tampilan kaca seperti tombol lain (bukan biru solid) */
+.pins-btn.pri.kalender-plus { background: rgba(15, 23, 42, 0.62); border-color: var(--kaca-tepi); box-shadow: var(--kaca-bayang); backdrop-filter: var(--kaca-blur); -webkit-backdrop-filter: var(--kaca-blur); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.pins-btn.pri.kalender-plus:hover { background: rgba(15, 23, 42, 0.78); }
+/* Kartu jadwal sholat: di kanan jam di desktop, di bawah jam di layar sempit */
+.sholat { width: 100%; max-width: 460px; min-width: 0; box-sizing: border-box; padding: 16px 18px; border-radius: var(--kaca-radius); color: #fff; }
+.sholat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.sholat-judul { margin: 0; font-size: 16px; white-space: nowrap; }
+.sholat-head > div:first-child { min-width: 0; flex: 1 1 auto; }
+.sholat-tanggal { margin-top: 2px; font-size: 12px; opacity: 0.75; }
+.sholat-lokasi { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12px; opacity: 0.9; min-width: 0; }
+.sholat-ikon-lokasi { width: 13px; height: 13px; flex: none; }
+#sholat-lokasi-nama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sholat-kota { max-width: 150px; background: rgba(255, 255, 255, 0.12); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 13px; }
+.sholat-kota option { color: #111; }
+.sholat-pilih { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.sholat-daftar { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.sholat-daftar li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 10px; font-size: 15px; }
+.sholat-daftar li.next { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+.sholat-info { margin: 8px 0 0; font-size: 13px; opacity: 0.85; }
+.sholat-info:empty { display: none; }
+/* Layar sempit: jadwal sholat tertutup, dibuka lewat tombol (seperti Radio). Di desktop selalu tampil. */
+.sholat-lihat { display: none; }
+@media (max-width: 767px) {
+  .sholat { padding: 10px 14px; }
+  .sholat-lihat { display: inline-flex; align-items: center; }
+  .sholat-isi { display: none; }
+  .sholat.terbuka .sholat-isi { display: block; margin-top: 10px; }
+  .sholat.terbuka .sholat-lihat { margin-bottom: 0; }
+}
+/* Tinggi ringkas: hanya baris kotak cari RadioTune yang tampil. Banner "Dapatkan di Google Play" di bawahnya terpotong. Atur bila perlu. */
+/* Transparan seperti kartu jam: isi iframe dibuat setengah tembus pandang, latar kartu terlihat di baliknya. */
+/* Iframe dibuat lebih lebar dari kartu: kartu memotong sisi kanan, jadi ikon di kanan kotak cari tidak terlihat. */
+/* Tertutup dulu: hanya baris "Radio" dan tombol "Lihat semua" yang tampil. Iframe muncul setelah tombol ditekan. */
+.radio-kotak { padding: 0; overflow: hidden; }
+.radio.terbuka .radio-kotak { padding: 0 10px 10px; }
+.radio iframe { display: block; width: calc(100% + 240px); max-width: none; height: 0; border: 0; border-radius: 14px; opacity: 0.78; }
+.radio.terbuka iframe { height: clamp(460px, 85vh, 860px); width: 100%; }
+
+/* Kartu berbalik: depan = menu, belakang = atur. Kedua sisi menempati sel grid yang sama; tinggi kartu (--h, diatur script.js)
+   mengikuti sisi yang sedang tampil, jadi sisi depan tidak ikut setinggi sisi belakang yang lebih panjang. */
+.flip { perspective: 1400px; }
+.flip-in { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; height: var(--h, auto); transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.45, 0, 0.2, 1), height 0.8s cubic-bezier(0.45, 0, 0.2, 1); will-change: transform; }
+.flip.balik .flip-in { transform: rotateY(180deg); }
+.face {
+  grid-area: 1 / 1;
+  align-self: start;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 20px);
+  border-radius: var(--kaca-radius);
+  background: var(--kaca);
+  backdrop-filter: var(--kaca-blur);
+  -webkit-backdrop-filter: var(--kaca-blur);
+  border: 1px solid var(--kaca-tepi);
+  box-shadow: var(--kaca-bayang);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: visibility 0s linear 0.3s; /* sisi yang tertutup disembunyikan setelah setengah putaran: tidak bisa difokus atau diketuk */
+}
+.face.belakang { display: flex; flex-direction: column; transform: rotateY(180deg); visibility: hidden; }
+.flip.balik .belakang { visibility: visible; transition-delay: 0s; }
+.flip.balik .depan { visibility: hidden; }
+
+.pins-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; min-height: 34px; }
+.pins-head h2 { margin: 0; font-size: 16px; }
+.pins-btn { min-height: 32px; padding: 5px 14px; border: 1px solid var(--kaca-tepi); border-radius: 999px; background: var(--kaca); backdrop-filter: var(--kaca-blur); -webkit-backdrop-filter: var(--kaca-blur); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.pins-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.pins-btn.pri { background: #2563eb; border-color: #2563eb; }
+.pins-btn.pri:hover { background: #1d4ed8; }
+.pins-kosong { margin: 0 0 10px; padding: 8px 0; text-align: center; font-size: 14px; opacity: 0.75; }
+.pins-kosong[hidden], .pin-list[hidden] { display: none; }
+
+/* Sisi depan: tile menu + tile "Tambahkan baru" */
+.pin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; } /* HP: 4 kolom */
+.pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pin:hover { background: rgba(255, 255, 255, 0.1); }
+.pin[data-id] { cursor: grab; }
+.pin.seret { opacity: 0.45; transform: scale(0.94); }
+.pin-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--ic, 56px);
+  height: var(--ic, 56px);
+  /* Ikon gaya macOS: kotak membulat (squircle) dengan sorot tipis dan bayangan lembut */
+  border-radius: 22%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+}
+.pin-ic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pin-ic.fav { background: linear-gradient(180deg, #ffffff 0%, #eef0f4 100%); }
+.pin-ic.fav img { width: 58%; height: 58%; object-fit: contain; }
+.pin-ic.gambar { background: none; }
+/* Tile "+": ukuran dan warna sama dengan tile tambah di halaman tab baru Brave (lingkaran 44px, + tipis 21px, tanpa teks) */
+.pin.tambah { padding-top: 6px; }
+.pin.tambah:hover { background: none; }
+.pin.tambah:hover .pin-ic { filter: brightness(0.94); }
+.pin-ic.plus { background: linear-gradient(180deg, #f7f7fb 0%, #dcdde6 100%); color: #43464d; }
+.pin-ic.plus svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.35; }
+.pin-nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: 0.92; }
+
+
+/* Daftar menu di sisi belakang: tabel (ikon, nama, link, aksi) */
+.tabel-wrap { overflow: auto; max-height: clamp(180px, 38vh, 300px); overscroll-behavior: contain; margin: 0 0 12px; }
+.tabel-wrap[hidden] { display: none; }
+.tabel { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.tabel thead th { position: sticky; top: 0; z-index: 1; padding-top: 4px; background: rgba(17, 24, 39, 0.92); }
+.tabel th { padding: 0 6px 6px; text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.65; }
+.tabel td { padding: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); vertical-align: middle; }
+.tabel tbody tr:hover td { background: rgba(255, 255, 255, 0.06); }
+.th-ikon { width: 56px; }
+.th-aksi { width: 84px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.td-ikon .pin-ic { --ic: 36px; font-size: 17px; }
+.td-nama { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-link { overflow: hidden; }
+.td-link small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: 0.7; }
+.td-aksi { white-space: nowrap; text-align: right; }
+.td-aksi .ico2 { width: 34px; height: 34px; }
+.td-aksi .baris-lencana { display: inline-block; }
+
+/* Sisi belakang: daftar dengan Ubah dan Hapus */
+.pin-list { flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: clamp(180px, 38vh, 300px); margin: 0 0 12px; padding: 0 2px 0 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.baris { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); }
+.baris .pin-ic { --ic: 40px; font-size: 19px; }
+.baris-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.baris-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.baris-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: 0.65; }
+.ico2 { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; opacity: 0.8; }
+.ico2 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico2:hover { background: rgba(255, 255, 255, 0.15); opacity: 1; }
+.ico2.hapus:hover { background: rgba(185, 28, 28, 0.6); }
+.baris-lencana { flex: none; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 11px; opacity: 0.85; }
+.sumber { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.sumber small { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; opacity: 0.75; overflow-wrap: anywhere; }
+.sumber .pins-btn { flex: none; min-height: 28px; padding: 3px 12px; font-size: 12px; }
+.sumber .pins-btn:disabled { opacity: 0.5; cursor: default; }
+.pin-tambah { width: 100%; padding: 11px; border: 2px dashed rgba(255, 255, 255, 0.4); border-radius: 10px; background: none; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.pin-tambah:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+.pin-tambah:disabled { opacity: 0.5; cursor: not-allowed; }
+.ver { display: block; margin-top: 10px; font-size: 11px; opacity: 0.55; overflow-wrap: anywhere; }
+
+/* Pembaruan */
+.upd-pill { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 460px; min-height: 44px; padding: 10px 16px; border-radius: 14px; background: #2563eb; color: #fff; font-size: 14px; font-weight: 500; text-align: center; text-decoration: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.upd-pill:hover { background: #1d4ed8; }
+.upd-pill[hidden] { display: none; }
+.upd { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.upd-baris { display: flex; flex-wrap: wrap; gap: 6px; }
+.upd .pins-btn { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; }
+.upd .pins-btn[hidden], .upd small[hidden] { display: none; }
+.upd small { font-size: 12px; line-height: 1.4; opacity: 0.8; }
+.upd-auto { display: flex; align-items: center; gap: 8px; font-size: 12px; opacity: 0.85; }
+.upd-auto input { margin: 0; }
+
+/* Latar halaman: pilihan warna di sisi belakang (script.js mengisi --latar di :root) */
+.latar { margin: 0 0 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.latar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.latar-head small { font-size: 12px; opacity: 0.7; }
+.latar-pilih { display: flex; flex-wrap: wrap; gap: 8px; }
+.latar-sw { width: 30px; height: 30px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; cursor: pointer; }
+.latar-sw:hover { border-color: rgba(255, 255, 255, 0.8); }
+.latar-sw[aria-checked="true"] { box-shadow: 0 0 0 2px #1f2937, 0 0 0 4px #fff; }
+.latar-sw.latar-plus { display: grid; place-items: center; background: var(--kaca); color: #fff; font-size: 18px; line-height: 1; padding: 0; }
+.latar-sw:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.latar-harian { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; opacity: 0.85; }
+.latar-harian input { margin: 0; }
+
+.msg { min-height: 18px; margin: 8px 4px 0; font-size: 13px; opacity: 0.9; }
+.msg:empty { min-height: 0; margin: 0; } /* pesan kosong tidak menambah jarak di bawah menu */
+
+/* Dialog */
+dialog {
+  width: min(92vw, 380px);
+  padding: 20px;
+  border: 0;
+  border-radius: 14px;
+  background: #1f2937;
+  color: #fff;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog h2 { margin: 0 0 14px; font-size: 18px; }
+dialog label { display: block; margin-bottom: 14px; font-size: 14px; }
+dialog input[type=text] { display: block; width: 100%; margin-top: 6px; padding: 9px 10px; border: 0; border-radius: 8px; font-size: 15px; }
+dialog small { display: block; margin-top: 6px; opacity: 0.7; }
+dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; padding: 0; }
+dialog menu button { padding: 9px 16px; border: 0; border-radius: 8px; background: #334155; color: #fff; font-size: 14px; cursor: pointer; }
+dialog menu button.pri { background: #2563eb; }
+dialog menu button.danger { background: #b91c1c; }
+#dlg-pin menu button.danger { margin-right: auto; }
+dialog button[hidden] { display: none; }
+.pin-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.pin-row .pin-ic { --ic: 44px; font-size: 20px; }
+#pin-info { flex: 1; margin: 0; }
+#pin-lain { margin: 6px 0 10px; }
+.pin-foto { margin-top: 10px; }
+.pin-foto-label { display: block; font-size: 14px; }
+.pin-foto-aksi { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+#pin-lain summary { cursor: pointer; font-size: 14px; padding: 6px 0; }
+.pin-err { color: #fca5a5; min-height: 1em; }
+.hapus-teks { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) { .flip-in, .face { transition: none; } }
+@media (min-width: 768px) {
+  .jam, .pins, .upd-pill, .radio { max-width: 960px; }
+  .atas { flex-direction: row; align-items: stretch; max-width: 960px; }
+  .atas .jam { flex: 2 1 0; width: auto; max-width: none; }
+  .atas .sholat { flex: 1 1 0; width: auto; max-width: none; }
+  .pin-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } /* desktop: 8 kolom */
+  .pin-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; max-height: 260px; }
+}
+@media (max-width: 360px) {
+  .pin-grid { gap: 10px 4px; }
+}
