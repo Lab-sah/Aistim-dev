@@ -3,6 +3,7 @@
 
   - sintaks semua file .js (node --check; dilewati kalau node tidak ada)
   - scripts/index.json: file terdaftar ada, semua .js terdaftar, "hapus" bagian dari "scripts", tanpa duplikat
+  - data/board/main.json dan quotes.json (data Board, dibaca dari GitHub): JSON sah, menu/kutipan berupa daftar
   - script aktif: header ==UserScript== dengan @name, @version x.y.z, @match; @name tidak ganda
   - stub (di "hapus"): @version >= 99.0.0 (lebih tinggi dari salinan lama), isi kosong
   - dibanding base: @version script yang diubah naik, @name script lama tidak diganti,
@@ -72,6 +73,16 @@ for f in H:
 for daftar, nama in ((S, 'scripts'), (H, 'hapus')):
     for f in sorted({f for f in daftar if daftar.count(f) > 1}):
         galat.append('`%s` ganda di "%s"' % (f, nama))
+
+# 2b. Data Board (dibaca Board lewat GitHub; JSON rusak membuat seluruh file ditolak di tab baru)
+for nama, kunci in (('main.json', 'menu'), ('quotes.json', 'kutipan')):
+    try:
+        d = json.loads(baca('data/board/' + nama))
+        daftar = d if isinstance(d, list) else (d.get(kunci) if isinstance(d, dict) else None)
+        if not isinstance(daftar, list):
+            galat.append('`data/board/%s` harus berisi daftar "%s"' % (nama, kunci))
+    except (ValueError, OSError) as e:
+        galat.append('`data/board/%s` bukan JSON valid: %s' % (nama, e))
 
 # 3. Script aktif & stub
 nama_aktif = {}

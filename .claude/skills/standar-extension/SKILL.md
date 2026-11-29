@@ -69,7 +69,7 @@ Contoh minimal dari standar:
 5. **Privasi**: data apa yang dikumpulkan, disimpan, atau dikirim harus disebut. Pastikan `privacy-policy.html` ada dan sesuai.
 6. **Ikon**: `icons/icon16.png`, `icon48.png`, dan `icon128.png` harus ada, dan di-referensikan di `manifest.json` (`icons` dan `action.default_icon`).
 7. **Identitas**: `name` dan `description` di manifest harus jelas dan sesuai dengan fungsi ekstensi.
-8. **Versi**: setiap perubahan di `background/`, `content/`, `popup/`, `manifest.json`, atau `icons/` menaikkan `version` di `manifest.json`. `VERSION` di `background/background.js` dan `content/content.js` harus sama dengan manifest. Ini juga diperiksa `tools/cek_pr.py`.
+8. **Versi**: setiap perubahan di `background/`, `content/`, `popup/`, `board/`, `manifest.json`, atau `icons/` menaikkan `version` di `manifest.json`. `VERSION` di `background/background.js` dan `content/content.js` harus sama dengan manifest. Ini juga diperiksa `tools/cek_pr.py`.
 9. **Zip store**: `tools/build-store.py` membuat zip untuk Web Store. Ia membuang `key` dan `update_url`, mempersempit host, dan memindahkan izin CRM ke `optional_host_permissions`. Jangan mengunggah zip biasa ke Web Store.
 10. **Script di `scripts/`** tidak masuk zip store. Perubahan di sana tidak butuh rilis ekstensi, tetapi tetap harus lolos `node --check` dan `tools/cek_pr.py`.
 

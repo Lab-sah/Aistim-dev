@@ -514,7 +514,7 @@ $("pin-del").addEventListener("click", async () => {
 // File main.json di repo (cabang main) diedit lewat GitHub dan tampil sebagai menu bersama untuk semua yang memasang
 // extension ini. Hanya dibaca dan divalidasi ketat (hanya link http/https, tampil sebagai teks biasa). Tidak ada tanda
 // tangan, jadi siapa pun yang boleh mengubah file itu di repo ikut menentukan menunya.
-const MENU_URL = "https://raw.githubusercontent.com/Lab-sah/Aistim.board/main/main.json";
+const MENU_URL = "https://raw.githubusercontent.com/Lab-sah/Aistim-dev/main/data/board/main.json";
 const MENU_JEDA = 5 * 60 * 1000; // GitHub menyimpan salinan file mentah sampai 5 menit
 const MAX_V = 48;
 let pinsV = []; // menu bersama dari main.json: [{ id, nama, href, ikon }]
@@ -880,7 +880,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) jamL
 
 // Satu kata-kata per hari (hari menurut jam lokal), berganti tiap tengah malam
 let KUTIPAN = QUOTES; // daftar yang dipakai: dari quotes.json di GitHub, atau daftar bawaan
-const KUTIPAN_URL = "https://raw.githubusercontent.com/Lab-sah/Aistim.board/main/quotes.json";
+const KUTIPAN_URL = "https://raw.githubusercontent.com/Lab-sah/Aistim-dev/main/data/board/quotes.json";
 const KUTIPAN_JEDA = 24 * 60 * 60 * 1000; // dibaca ulang paling sering sehari sekali
 function bacaKutipan(j) {
   const daftar = Array.isArray(j) ? j : j && Array.isArray(j.kutipan) ? j.kutipan : null;
