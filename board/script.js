@@ -179,6 +179,7 @@ function pinIkon(p, favicon = true) {
 const PLUS = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M11.7 22h20.6M22 11.7v20.6"/></svg>';
 const IKON_UBAH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
 const IKON_HAPUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+const IKON_TITIK3 = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>';
 
 function pinTile(p, bersama = false) {
   const a = document.createElement("a");
@@ -234,27 +235,86 @@ function pinBaris(p, bersama) {
     k.title = "Menu bersama dari main.json di GitHub; ubah lewat file itu";
     tdAksi.append(k);
   } else {
-    const mk = (cls, judul, svg, fn) => {
-      const x = document.createElement("button");
-      x.type = "button";
-      x.className = "ico2 " + cls;
-      x.title = judul + " " + pinLabel(p);
-      x.setAttribute("aria-label", x.title);
-      x.innerHTML = svg;
-      x.addEventListener("click", fn);
-      return x;
-    };
-    tdAksi.append(
-      mk("ubah", "Ubah", IKON_UBAH, () => openPin(p.id)),
-      mk("hapus", "Hapus", IKON_HAPUS, async () => {
-        const r = await hapusPin(p);
-        if (typeof r === "string") msg(r);
-      })
-    );
+    // Satu tombol titik tiga; Ubah dan Hapus ada di menu yang muncul saat diketuk (hemat tempat di layar sempit)
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "ico2 titik3";
+    t.title = "Aksi untuk " + pinLabel(p);
+    t.setAttribute("aria-label", t.title);
+    t.setAttribute("aria-haspopup", "menu");
+    t.setAttribute("aria-expanded", "false");
+    t.innerHTML = IKON_TITIK3;
+    t.addEventListener("click", () => bukaMenuAksi(t, p));
+    tdAksi.append(t);
   }
   tr.append(tdIkon, tdNama, tdLink, tdAksi);
   return tr;
 }
+// ---------- Menu titik tiga di tabel Atur: Ubah dan Hapus ----------
+// Menu dipasang di <body> dengan posisi tetap, supaya tidak terpotong oleh tabel yang bisa digulir atau kartu yang berbalik.
+let menuAksi = null, menuAksiTombol = null;
+function tutupMenuAksi(kembalikanFokus) {
+  if (!menuAksi) return;
+  menuAksi.remove();
+  menuAksi = null;
+  if (menuAksiTombol) {
+    menuAksiTombol.setAttribute("aria-expanded", "false");
+    if (kembalikanFokus) menuAksiTombol.focus();
+  }
+  menuAksiTombol = null;
+}
+function bukaMenuAksi(tombol, p) {
+  const tombolSama = menuAksiTombol === tombol;
+  tutupMenuAksi(false);
+  if (tombolSama) return; // ketukan kedua pada tombol yang sama menutup menu
+  const m = document.createElement("div");
+  m.className = "menu-aksi";
+  m.setAttribute("role", "menu");
+  m.setAttribute("aria-label", "Aksi untuk " + pinLabel(p));
+  const item = (cls, teks, svg, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "menu-aksi-item " + cls;
+    b.setAttribute("role", "menuitem");
+    b.innerHTML = svg; // ikon SVG konstan
+    const s = document.createElement("span");
+    s.textContent = teks;
+    b.append(s);
+    b.addEventListener("click", () => { tutupMenuAksi(false); fn(); });
+    return b;
+  };
+  m.append(
+    item("ubah", "Ubah", IKON_UBAH, () => openPin(p.id)),
+    item("hapus", "Hapus", IKON_HAPUS, async () => {
+      const r = await hapusPin(p);
+      if (typeof r === "string") msg(r);
+    })
+  );
+  m.addEventListener("keydown", (e) => {
+    const isi = [...m.querySelectorAll(".menu-aksi-item")];
+    const i = isi.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tutupMenuAksi(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); isi[(i + (e.key === "ArrowDown" ? 1 : isi.length - 1)) % isi.length].focus(); }
+    else if (e.key === "Tab") tutupMenuAksi(false);
+  });
+  document.body.append(m);
+  // Di bawah tombol, rata kanan dengan tombol; naik ke atas tombol bila ruang di bawah tidak cukup
+  const r = tombol.getBoundingClientRect(), lebar = m.offsetWidth, tinggi = m.offsetHeight;
+  const kiri = Math.min(Math.max(8, r.right - lebar), innerWidth - lebar - 8);
+  let atas = r.bottom + 4;
+  if (atas + tinggi > innerHeight - 8) atas = Math.max(8, r.top - tinggi - 4);
+  m.style.left = kiri + "px";
+  m.style.top = atas + "px";
+  menuAksi = m;
+  menuAksiTombol = tombol;
+  tombol.setAttribute("aria-expanded", "true");
+  m.querySelector(".menu-aksi-item").focus({ preventScroll: true });
+}
+document.addEventListener("pointerdown", (e) => {
+  if (menuAksi && !menuAksi.contains(e.target) && !(menuAksiTombol && menuAksiTombol.contains(e.target))) tutupMenuAksi(false);
+}, true);
+document.addEventListener("scroll", () => tutupMenuAksi(false), true);
+window.addEventListener("resize", () => tutupMenuAksi(false));
 // Urutkan menu pribadi dengan seret-lepas di sisi depan (urutan disimpan di browser). Menu bersama tidak bisa diseret.
 let seretId = null, seretJatuh = false;
 const pinGrid = $("pin-grid");
