@@ -259,14 +259,28 @@ a.pins-btn { display: inline-flex; align-items: center; text-decoration: none; w
 .tabel td { padding: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); vertical-align: middle; }
 .tabel tbody tr:hover td { background: rgba(255, 255, 255, 0.06); }
 .th-ikon { width: 56px; }
-.th-aksi { width: 84px; }
+.th-aksi { width: 48px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .td-ikon .pin-ic { --ic: 36px; font-size: 17px; }
 .td-nama { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-link { overflow: hidden; }
 .td-link small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: 0.7; }
 .td-aksi { white-space: nowrap; text-align: right; }
-.td-aksi .ico2 { width: 34px; height: 34px; }
+.td-aksi .ico2 { width: 36px; height: 36px; margin-left: auto; }
+.ico2.titik3 svg { fill: currentColor; stroke: none; }
+.ico2[aria-expanded="true"] { background: rgba(255, 255, 255, 0.18); opacity: 1; }
+/* Menu titik tiga (Ubah / Hapus): dipasang di <body>, posisi dihitung dari tombolnya */
+.menu-aksi { position: fixed; z-index: 1000; min-width: 160px; padding: 6px; display: grid; gap: 2px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 14px;
+  background: rgba(17, 24, 39, 0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); color: #fff;
+  animation: menuAksiMuncul 0.12s ease-out; }
+.menu-aksi-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 8px 12px; border: 0; border-radius: 10px; background: none;
+  color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.menu-aksi-item svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-aksi-item:hover, .menu-aksi-item:focus-visible { background: rgba(255, 255, 255, 0.12); outline: none; }
+.menu-aksi-item.hapus { color: #fca5a5; }
+.menu-aksi-item.hapus:hover, .menu-aksi-item.hapus:focus-visible { background: rgba(185, 28, 28, 0.55); color: #fff; }
+@keyframes menuAksiMuncul { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .menu-aksi { animation: none; } }
 .td-aksi .baris-lencana { display: inline-block; }
 
 /* Sisi belakang: daftar dengan Ubah dan Hapus */

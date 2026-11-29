@@ -1,4 +1,4 @@
-const VERSION = '2.11.0';
+const VERSION = '2.11.1';
 const X_FETCH_ALLOW = ['partdistro.com'];   // host yang boleh diakses lewat jembatan x-fetch
 
 // ===== KONFIGURASI =====
