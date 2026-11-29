@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
-// @version      1.0.0
+// @version      1.0.1
 // @description  [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
@@ -455,6 +455,9 @@
     // Combobox pencarian: kotak teks + daftar saran yang tersaring saat mengetik (panah atas/bawah, Enter, Esc didukung)
     let opsiTeknisi = [{ v: SEMUA, t: 'Semua ' + IST_KECIL }];
     let sorot = 0; // indeks opsi yang disorot di daftar
+    // scroll/resize dipasang SEKALI di window dan memanggil combobox yang sedang aktif (combobox dibangun ulang
+    // setiap kali halaman diganti AJAX; memasang listener baru tiap kali membuat listener lama menumpuk).
+    let geserFilter = null, geserTerpasang = false;
 
     function labelPilihan() {
         const o = opsiTeknisi.find(x => x.v === teknisiTerpilih);
@@ -531,6 +534,8 @@
             hasil.forEach((o, i) => {
                 const it = document.createElement('div');
                 it.setAttribute('role', 'option');
+                it.id = 'ks_filter_teknisi_opt_' + i;
+                it.setAttribute('aria-selected', i === sorot ? 'true' : 'false');
                 it.textContent = o.t;
                 const aktif = o.v === teknisiTerpilih;
                 it.style.cssText = 'padding:6px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' +
@@ -543,12 +548,14 @@
                 // sorotan hanya diubah gayanya, elemen TIDAK dibangun ulang (membangun ulang saat kursor lewat membuat klik meleset)
                 it.addEventListener('mouseenter', () => {
                     sorot = i;
-                    Array.from(daftar.children).forEach((c, k) => { c.style.background = k === i ? '#e7f1ff' : ''; });
+                    Array.from(daftar.children).forEach((c, k) => { c.style.background = k === i ? '#e7f1ff' : ''; c.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+                    inp.setAttribute('aria-activedescendant', it.id);
                 });
                 daftar.appendChild(it);
             });
             // gulir di dalam daftar saja (scrollIntoView ikut menggulir halaman)
             const sel = daftar.children[sorot];
+            if (sel && sel.id) inp.setAttribute('aria-activedescendant', sel.id); else inp.removeAttribute('aria-activedescendant');
             if (sel) {
                 if (sel.offsetTop < daftar.scrollTop) daftar.scrollTop = sel.offsetTop;
                 else if (sel.offsetTop + sel.offsetHeight > daftar.scrollTop + daftar.clientHeight) daftar.scrollTop = sel.offsetTop + sel.offsetHeight - daftar.clientHeight;
@@ -559,12 +566,19 @@
         // menutupinya dan menelan klik, dan overflow panel tidak memotongnya.
         function letakkanDaftar() {
             const r = inp.getBoundingClientRect();
-            const bawah = window.innerHeight - r.bottom;
-            const tinggi = Math.min(240, Math.max(120, bawah - 8));
+            const bawah = window.innerHeight - r.bottom, atas = r.top;
             daftar.style.left = r.left + 'px';
-            daftar.style.top = (r.bottom + 2) + 'px';
             daftar.style.width = r.width + 'px';
-            daftar.style.maxHeight = tinggi + 'px';
+            // ruang di bawah sempit dan di atas lebih lega -> daftar dibuka ke atas, supaya tidak keluar dari layar
+            if (bawah < 128 && atas > bawah) {
+                daftar.style.top = 'auto';
+                daftar.style.bottom = (window.innerHeight - r.top + 2) + 'px';
+                daftar.style.maxHeight = Math.min(240, Math.max(60, atas - 8)) + 'px';
+            } else {
+                daftar.style.bottom = 'auto';
+                daftar.style.top = (r.bottom + 2) + 'px';
+                daftar.style.maxHeight = Math.min(240, Math.max(60, bawah - 8)) + 'px';
+            }
         }
 
         function buka() {
@@ -577,6 +591,7 @@
         function tutup() {
             daftar.style.display = 'none';
             inp.setAttribute('aria-expanded', 'false');
+            inp.removeAttribute('aria-activedescendant');
             delete inp.dataset.mengetik;
             inp.value = labelPilihan();
         }
@@ -660,8 +675,13 @@
         if (lamaDiBody) lamaDiBody.remove();
         daftar.addEventListener('mousedown', e => e.preventDefault()); // klik scrollbar daftar tidak boleh membuat kotak kehilangan fokus (daftar menutup)
         const geser = () => { if (daftar.style.display !== 'none' && inp.isConnected) letakkanDaftar(); else if (!inp.isConnected) daftar.remove(); };
-        window.addEventListener('scroll', geser, true);
-        window.addEventListener('resize', geser);
+        geserFilter = geser;
+        if (!geserTerpasang) {
+            geserTerpasang = true;
+            const g = () => { if (geserFilter) geserFilter(); };
+            window.addEventListener('scroll', g, true);
+            window.addEventListener('resize', g);
+        }
         kotak.append(inp, panah);
         wrap.append(lab, kotak, info);
         wrap.dataset.mode = '';

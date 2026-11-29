@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Lihat Stok
 // @namespace    http://tampermonkey.net/
-// @version      1.27.22
+// @version      1.27.23
 // @description  Lihat Stok: tabel & kolom bawaan Erzap tidak diubah. Menambah "Map rak" di bawah barcode, dengan ikon QR di sebelah kirinya yang membuka popup gambar barcode (Code 128) + tombol "Penentuan Rak" (popup besar tanpa pindah tab, outlet/gudang otomatis untuk layout single maupun multi outlet, rak berupa combobox yang bisa dicari), ikon logo di kolom Nama (popup gambar + Edit gambar di popup), panah di kolom Harga Jual (harga jual per jenis pelanggan), dan filter Status Rak / Gambar (khusus role pusat).
 // @match        https://*.erzap.com/produk_gudangs/lihat_stok/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -2083,6 +2083,9 @@ function rkBoleh(fitur) {
     table.parentNode.insertBefore(box, table);
     var chips = box.querySelector('#rk_chips'), inp = box.querySelector('#rk_inp'), list = box.querySelector('#rk_list');
     var hi = 0, shown = [];
+    inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', 'rk_list');
+    inp.setAttribute('aria-label', 'Cari rak');
+    list.setAttribute('role', 'listbox');
 
     function renderChips() {
       cbs = ambilCb();
@@ -2093,7 +2096,10 @@ function rkBoleh(fitur) {
         s.textContent = label(c) + ' ';
         var x = d.createElement('span'); x.textContent = '×';
         x.style.cssText = 'cursor:pointer;font-weight:700;margin-left:4px';
+        // tetap <span> (CSS #rk_chips > span > span), tetapi bisa difokus dan ditekan dengan keyboard
+        x.setAttribute('role', 'button'); x.tabIndex = 0; x.setAttribute('aria-label', 'Hapus rak ' + label(c));
         x.onclick = function () { c.click(); renderChips(); renderList(); };
+        x.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); x.onclick(); } };
         s.appendChild(x); chips.appendChild(s);
       });
     }
@@ -2105,16 +2111,19 @@ function rkBoleh(fitur) {
       list.innerHTML = '';
       if (!shown.length) {
         var e = d.createElement('div'); e.textContent = 'Rak tidak ditemukan';
-        e.style.cssText = 'padding:8px 10px;color:#888'; list.appendChild(e); return;
+        e.style.cssText = 'padding:8px 10px;color:#888'; list.appendChild(e); inp.removeAttribute('aria-activedescendant'); return;
       }
       shown.forEach(function (c, i) {
         var it = d.createElement('div'); it.textContent = label(c);
+        it.id = 'rk_opt_' + i; it.setAttribute('role', 'option'); it.setAttribute('aria-selected', i === hi ? 'true' : 'false');
         it.style.cssText = 'padding:8px 10px;cursor:pointer;font-size:15px;' + (i === hi ? 'background:#e7f1ff' : '');
         it.onmouseenter = function () { hi = i; Array.prototype.forEach.call(list.children, function (ch, j) { if (j < shown.length) ch.style.background = j === i ? '#e7f1ff' : ''; }); };
         it.onmousedown = function (ev) { ev.preventDefault(); pick(c); };
         list.appendChild(it);
       });
+      if (shown[hi]) inp.setAttribute('aria-activedescendant', 'rk_opt_' + hi); else inp.removeAttribute('aria-activedescendant');
       var ft = d.createElement('div');
+      ft.setAttribute('aria-hidden', 'true');
       ft.textContent = 'Menampilkan ' + shown.length + ' dari ' + cbs.length + ' rak' + (q ? ' (disaring)' : '');
       ft.style.cssText = 'padding:6px 10px;font-size:11px;color:#888;border-top:1px solid #eee;background:#fafafa;position:sticky;bottom:0';
       list.appendChild(ft);
@@ -2122,20 +2131,30 @@ function rkBoleh(fitur) {
     function pick(c) { if (!c.checked) c.click(); inp.value = ''; hi = 0; renderChips(); renderList(); inp.focus(); }
     // Setiap kali daftar dibuka, panjang halaman DataTables dicek lagi ke "Semua". Tabel rak bisa dimuat
     // atau dibuat ulang setelah combobox dibuat, dan semuaBaris hanya mengubah select yang belum pernah diubah.
-    function open() { semuaBaris(d, ambilCb().length); renderChips(); list.style.display = 'block'; renderList(); }
+    // semuaBaris (dengan log) dan renderChips hanya saat daftar baru dibuka, bukan pada setiap ketikan atau panah.
+    function open() {
+      if (list.style.display !== 'block') {
+        semuaBaris(d, ambilCb().length);
+        renderChips();
+        list.style.display = 'block';
+        inp.setAttribute('aria-expanded', 'true');
+      }
+      renderList();
+    }
+    function tutupList() { list.style.display = 'none'; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
     function scrollHi() { var el = list.children[hi]; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
 
     inp.addEventListener('focus', open);
     inp.addEventListener('click', open);
     inp.addEventListener('input', function () { hi = 0; open(); });
-    inp.addEventListener('blur', function () { list.style.display = 'none'; });
+    inp.addEventListener('blur', tutupList);
     // klik/seret scrollbar daftar tidak boleh membuat kotak kehilangan fokus (daftar langsung tertutup)
     list.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
     inp.addEventListener('keydown', function (ev) {
       if (ev.key === 'ArrowDown') { ev.preventDefault(); open(); hi = Math.min(hi + 1, shown.length - 1); renderList(); scrollHi(); }
       else if (ev.key === 'ArrowUp') { ev.preventDefault(); hi = Math.max(hi - 1, 0); renderList(); scrollHi(); }
       else if (ev.key === 'Enter') { ev.preventDefault(); if (shown[hi]) pick(shown[hi]); }
-      else if (ev.key === 'Escape' && list.style.display !== 'none') { ev.preventDefault(); list.style.display = 'none'; }
+      else if (ev.key === 'Escape' && list.style.display !== 'none') { ev.preventDefault(); tutupList(); }
     });
     renderChips();
   }
