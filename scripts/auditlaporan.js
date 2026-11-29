@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Audit Akun & Audit Neraca - ERZAP
 // @namespace    erzap-audit
-// @version      1.1.0
+// @version      1.1.1
 // @description  Panel Audit Akun (Laba Rugi) dan Audit Neraca di bawah panel Pencarian ERZAP, khusus SENTOT dan SURYO
 // @author       Pak mon
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi/new*
@@ -340,6 +340,8 @@
     input.addEventListener("focus", function () { render(input.value); open(); });
     input.addEventListener("input", function () { render(input.value); open(); active = -1; highlight(); });
     input.addEventListener("blur", close);
+    // klik/seret scrollbar daftar tidak boleh membuat kotak kehilangan fokus (daftar langsung tertutup)
+    list.addEventListener("mousedown", function (e) { e.preventDefault(); });
     input.addEventListener("keydown", function (e) {
       if (list.style.display !== "block" && e.key !== "Enter") { render(input.value); open(); }
       if (e.key === "ArrowDown") {
