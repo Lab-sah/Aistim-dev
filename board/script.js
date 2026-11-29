@@ -1814,11 +1814,19 @@ async function segarSholat() {
   const now = new Date();
   sholatHari = now.getDate();
   $("sholat-tanggal").textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
-  const kunci = kunciSumber(sholatSumber, now.getFullYear(), now.getMonth() + 1);
+  const sumber = sholatSumber, kunci = kunciSumber(sumber, now.getFullYear(), now.getMonth() + 1);
+  // Lokasi bisa berganti selama jadwal dimuat (mis. deteksi lokasi selesai lebih dulu): hasil untuk lokasi lama dibuang,
+  // supaya jadwal kota lama tidak menimpa jadwal lokasi yang baru
+  const masihBerlaku = () => kunciSumber(sholatSumber, now.getFullYear(), now.getMonth() + 1) === kunci;
   try {
-    if (!sholatBulan || sholatBulan.kunci !== kunci) sholatBulan = await muatBulanSholat(sholatSumber, now.getFullYear(), now.getMonth() + 1);
-    $("sholat-info").textContent = "";
+    if (!sholatBulan || sholatBulan.kunci !== kunci) {
+      const hasil = await muatBulanSholat(sumber, now.getFullYear(), now.getMonth() + 1);
+      if (!masihBerlaku()) return;
+      sholatBulan = hasil;
+    }
+    $("sholat-info").textContent = catatanLokasi();
   } catch (e) {
+    if (!masihBerlaku()) return;
     if (!sholatBulan || sholatBulan.kunci !== kunci) {
       sholatBulan = null;
       $("sholat-info").textContent = "Jadwal belum bisa dimuat. Periksa koneksi internet.";
@@ -1835,6 +1843,7 @@ function pesanLokasiGagal(err) {
   return "Gagal mendeteksi lokasi" + (err && err.message ? ": " + err.message : ".") + " Pilih kota dari daftar.";
 }
 // Nama lokasi untuk ikon peta: nama kota pilihan, atau nama wilayah dari koordinat (OpenStreetMap Nominatim, dicache)
+const namaLokasiProses = new Map(); // kunci koordinat -> Promise nama (permintaan yang sedang berjalan)
 async function perbaruiNamaLokasi() {
   const el = $("sholat-lokasi-nama");
   if (sholatSumber.tipe === "kota") { el.textContent = sholatSumber.kota; return; }
@@ -1843,7 +1852,9 @@ async function perbaruiNamaLokasi() {
   el.textContent = "Mencari nama lokasi…";
   let nama = null;
   try { nama = await store.get(kunci, null); } catch (e) {}
-  if (!nama) {
+  if (!nama && namaLokasiProses.has(kunci)) nama = await namaLokasiProses.get(kunci);
+  else if (!nama) {
+    let selesai; namaLokasiProses.set(kunci, new Promise((r) => { selesai = r; }));
     try {
       const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=id&lat=" + lat + "&lon=" + lon, { cache: "force-cache" });
       if (r.ok) {
@@ -1854,6 +1865,7 @@ async function perbaruiNamaLokasi() {
         if (nama) store.set(kunci, nama).catch(() => {});
       }
     } catch (e) {}
+    selesai(nama); namaLokasiProses.delete(kunci);
   }
   // Jika lokasi sudah berganti selama menunggu, jangan timpa nama yang baru
   if (sholatSumber.tipe !== "koor" || sholatSumber.lat !== lat || sholatSumber.lon !== lon) return;
@@ -1862,28 +1874,57 @@ async function perbaruiNamaLokasi() {
 function sinkronkanPilihanSholat() {
   $("sholat-kota").value = sholatSumber.tipe === "koor" ? SHOLAT_LOKASI : sholatSumber.kota;
 }
+// Lokasi perangkat untuk jadwal sholat.
+// segar = true: dipakai saat pengguna menekan Deteksi atau memilih "Lokasi saya"; minta posisi baru yang akurat
+// (tanpa posisi simpanan browser), dan bila gagal karena waktu habis atau sinyal, coba lagi dengan akurasi biasa.
+function ambilPosisi(segar) {
+  return new Promise((ok, gagal) => {
+    const coba = (opsi, cadangan) => navigator.geolocation.getCurrentPosition(ok, (err) => {
+      if (cadangan && !(err && err.code === 1)) coba(cadangan); else gagal(err);
+    }, opsi);
+    if (segar) coba({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+    else coba({ enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  });
+}
+// Simpan posisi (dibulatkan 2 desimal, sekitar 1 km) beserta akurasi dan waktunya; jadwal dimuat ulang hanya bila koordinat berubah
+function terapkanPosisi(pos) {
+  const bulat = (v) => Math.round(v * 100) / 100;
+  const baru = { tipe: "koor", lat: bulat(pos.coords.latitude), lon: bulat(pos.coords.longitude), akurasi: Math.round(pos.coords.accuracy || 0), t: Date.now() };
+  const pindah = sholatSumber.tipe !== "koor" || sholatSumber.lat !== baru.lat || sholatSumber.lon !== baru.lon;
+  sholatSumber = baru;
+  store.set("sholatSumber", sholatSumber).catch(() => {});
+  sinkronkanPilihanSholat();
+  if (pindah) sholatBulan = null;
+  segarSholat();
+}
+// Lokasi dari alamat IP bisa meleset hingga puluhan km (bahkan salah kota): beri tahu pengguna
+function catatanLokasi() {
+  if (sholatSumber.tipe !== "koor" || !(sholatSumber.akurasi > 5000)) return "";
+  return "Lokasi ini perkiraan (meleset hingga ±" + Math.round(sholatSumber.akurasi / 1000) + " km). Jika kotanya salah, tekan Deteksi atau pilih kota dari daftar.";
+}
 function deteksiLokasi() {
   if (!navigator.geolocation) {
     $("sholat-info").textContent = "Browser ini tidak mendukung deteksi lokasi. Pilih kota dari daftar.";
     return;
   }
   $("sholat-info").textContent = "Mendeteksi lokasi…";
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const bulat = (v) => Math.round(v * 100) / 100;
-      sholatSumber = { tipe: "koor", lat: bulat(pos.coords.latitude), lon: bulat(pos.coords.longitude) };
-      sholatBulan = null;
-      store.set("sholatSumber", sholatSumber).catch(() => {});
-      sinkronkanPilihanSholat();
-      segarSholat();
-    },
-    (err) => {
-      $("sholat-info").textContent = pesanLokasiGagal(err);
-      console.warn("[sholat] geolocation gagal", err && err.code, err && err.message);
-      if (sholatSumber.tipe === "koor") sinkronkanPilihanSholat();
-    },
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 1800000 }
-  );
+  ambilPosisi(true).then(terapkanPosisi, (err) => {
+    $("sholat-info").textContent = pesanLokasiGagal(err);
+    console.warn("[sholat] geolocation gagal", err && err.code, err && err.message);
+    sinkronkanPilihanSholat();
+  });
+}
+// Bila memakai "Lokasi saya": perbarui posisi diam-diam saat Board dibuka, paling sering sekali per jam,
+// hanya bila izin lokasi sudah diberikan (tidak memunculkan permintaan izin baru)
+async function segarkanLokasiDiam() {
+  if (sholatSumber.tipe !== "koor" || !navigator.geolocation) return;
+  if (sholatSumber.t && Date.now() - sholatSumber.t < 3600000) return;
+  try {
+    if (!navigator.permissions) return;
+    const izin = await navigator.permissions.query({ name: "geolocation" });
+    if (izin.state !== "granted") return;
+  } catch (e) { return; }
+  ambilPosisi(false).then(terapkanPosisi, (err) => console.warn("[sholat] penyegaran lokasi gagal", err && err.code, err && err.message));
 }
 async function mulaiSholat() {
   const pilih = $("sholat-kota");
@@ -1904,7 +1945,7 @@ async function mulaiSholat() {
   sinkronkanPilihanSholat();
   pilih.addEventListener("change", () => {
     if (pilih.value === SHOLAT_LOKASI) {
-      if (sholatSumber.tipe === "koor") { sholatBulan = null; segarSholat(); } else deteksiLokasi();
+      deteksiLokasi(); // selalu deteksi ulang; jadwal lama tetap tampil sampai lokasi baru didapat
       return;
     }
     sholatSumber = { tipe: "kota", kota: pilih.value };
@@ -1916,23 +1957,15 @@ async function mulaiSholat() {
   // Pertama kali dibuka: coba deteksi lokasi. Jika ditolak atau gagal, pakai kota (default Jakarta) dan tidak bertanya lagi.
   segarSholat(); // tampilkan dulu (kota atau lokasi tersimpan)
   if (!tersimpan && navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const bulat = (v) => Math.round(v * 100) / 100;
-        sholatSumber = { tipe: "koor", lat: bulat(pos.coords.latitude), lon: bulat(pos.coords.longitude) };
-        store.set("sholatSumber", sholatSumber).catch(() => {});
-        sinkronkanPilihanSholat();
-        segarSholat();
-      },
-      (err) => {
-        store.set("sholatSumber", sholatSumber).catch(() => {});
-        $("sholat-info").textContent = pesanLokasiGagal(err);
-        console.warn("[sholat] geolocation gagal saat mulai", err && err.code, err && err.message);
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 1800000 }
-    );
+    ambilPosisi(false).then(terapkanPosisi, (err) => {
+      store.set("sholatSumber", sholatSumber).catch(() => {});
+      $("sholat-info").textContent = pesanLokasiGagal(err);
+      console.warn("[sholat] geolocation gagal saat mulai", err && err.code, err && err.message);
+    });
   } else if (!tersimpan) {
     store.set("sholatSumber", sholatSumber).catch(() => {});
+  } else {
+    segarkanLokasiDiam();
   }
   // Tiap menit perbarui waktu berikutnya; ganti hari = ambil ulang tanggal dan jadwalnya
   setInterval(() => {
