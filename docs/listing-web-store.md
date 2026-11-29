@@ -96,8 +96,13 @@ Pernyataan sertifikasi (tiga kotak centang: tidak menjual data ke pihak ketiga d
 
 URL Kebijakan Privasi: isi dengan alamat publik `privacy-policy.html` setelah poin kontak di dalamnya (`[NAMA PENGEMBANG]`, `[ALAMAT KONTAK]`) diisi.
 
-## 7. Aset listing (disiapkan terpisah)
+## 7. Aset listing
 
 - Ikon 128×128: sudah ada (`icons/icon128.png`).
-- Screenshot 1280×800 atau 640×400, PNG tanpa alpha, minimal 1 (sebaiknya 3 sampai 5): popup dengan daftar script, Board di tab baru, dan saklar Board.
-- Promo tile kecil 440×280 (opsional, tetapi disarankan).
+- Screenshot 1280×800, PNG 24-bit tanpa alpha, di `docs/store/` (unggah berurutan):
+  1. `01-board.png`: Board di tab baru (jam, kata harian, jadwal sholat, menu pintasan).
+  2. `02-board-atur.png`: sisi belakang kartu Atur (pilihan latar dan daftar menu).
+  3. `03-popup.png`: popup Aistim Tool (saklar Board dan daftar script) dengan keterangan.
+- Promo tile kecil 440×280: belum dibuat (opsional, tetapi disarankan).
+
+Catatan screenshot: dibuat dari ekstensi yang berjalan di Chromium. Menu (Erzap, Trial Erzap, CRM Aistim, PartDistro, Email, Kalender) dan jadwal sholat Jakarta adalah **data contoh**, bukan data pengguna. Jam dan tanggal mengikuti waktu saat dibuat. Popup menampilkan keadaan setelah "Izinkan skrip pengguna" dinyalakan. Daftar script di popup adalah daftar bawaan paket. Buat ulang bila tampilan, nomor versi, atau daftar script berubah (nomor di popup: Tool `v2.10.8`, Board `v1.4.87`).
