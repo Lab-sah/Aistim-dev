@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Stok Negatif
 // @namespace    partdistro.erzap.stoknegatif
-// @version      1.2.8
+// @version      1.2.9
 // @description  Tombol "Stok Negatif" di halaman Daftar Data Produk ERZAP (dibuka dari menu Audit Stok di produks.js), khusus role pusat (pilih toko dulu): daftar stok toko < 0, solusi (Cek Gudang / Buat BA), form BA Stok In & Stok Out, dan analisa.
 // @author       PartDistro Indonesia
 // @match        https://*.erzap.com/produks*
@@ -233,6 +233,30 @@ body.sm-open .ui-widget-overlay{z-index:100001!important}
 #sm-ana .sm-kat td:nth-child(4){grid-column:1/-1;width:auto!important;padding:4px 0}
 #sm-ana .sm-kat td:nth-child(4) .sm-bar{width:100%}
 #sm-ana .sm-kat td[data-l]::before{content:attr(data-l);color:#888;font-size:12px;font-weight:400}
+/* layar sempit: tabel Data / Lakukan Cek / Buat BA / hasil cari jadi kartu per baris (tanpa geser samping) */
+#sm-main thead,#sm-ba thead,#sm-bo thead,#sm-cari-res table thead{display:none}
+#sm-main,#sm-ba,#sm-bo,#sm-cari-res table,#sm-main tbody,#sm-ba tbody,#sm-bo tbody,#sm-cari-res table tbody,#sm-main tr,#sm-ba tr,#sm-bo tr,#sm-cari-res table tr{display:block}
+#sm-main tr,#sm-ba tr,#sm-bo tr,#sm-cari-res table tr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;border:1px solid #e3e6ea;border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#fff}
+#sm-main td,#sm-ba td,#sm-bo td,#sm-cari-res table td{display:flex;flex-direction:column;border:0!important;padding:0;min-width:0!important;max-width:none!important;width:auto!important;white-space:normal;word-break:break-word;text-align:left;order:2}
+#sm-main td:nth-child(1),#sm-ba td:nth-child(1),#sm-bo td:nth-child(1),#sm-cari-res table td:nth-child(1){order:0;flex-direction:row;gap:3px;font-size:11px;color:#888}
+#sm-main td:nth-child(1)::before,#sm-ba td:nth-child(1)::before,#sm-bo td:nth-child(1)::before,#sm-cari-res table td:nth-child(1)::before{content:'No '}
+#sm-main td:nth-child(2),#sm-ba td:nth-child(2),#sm-bo td:nth-child(2),#sm-cari-res table td:nth-child(2){order:0;grid-column:span 2;font-size:11px;color:#666;font-family:Menlo,Consolas,monospace}
+#sm-main td:nth-child(3),#sm-ba td:nth-child(3),#sm-bo td:nth-child(3),#sm-cari-res table td:nth-child(3){order:1;grid-column:1/-1;font-weight:600;font-size:13px}
+#sm-main td:nth-child(7),#sm-ba td:nth-child(7),#sm-bo td:nth-child(7),#sm-cari-res table td:nth-child(7){order:3;grid-column:1/-1}
+#sm-main td:nth-child(8),#sm-ba td:nth-child(8),#sm-bo td:nth-child(8),#sm-cari-res table td:nth-child(8){order:4;grid-column:1/-1;align-items:flex-end}
+#sm-main td:nth-child(n+4)::before,#sm-ba td:nth-child(n+4)::before,#sm-bo td:nth-child(n+4)::before,#sm-cari-res table td:nth-child(n+4)::before{color:#888;font-size:11px;font-weight:400}
+#sm-main td:nth-child(4)::before,#sm-cari-res td:nth-child(4)::before{content:'Stok Toko'}
+#sm-main td:nth-child(5)::before,#sm-cari-res td:nth-child(5)::before{content:'Stok Gudang'}
+#sm-main td:nth-child(6)::before{content:'Total Min'}
+#sm-cari-res td:nth-child(6)::before{content:'Total'}
+#sm-main td:nth-child(7)::before{content:'Solusi'}
+#sm-ba td:nth-child(4)::before,#sm-bo td:nth-child(4)::before{content:'Stok Program'}
+#sm-ba td:nth-child(5)::before,#sm-bo td:nth-child(5)::before{content:'Stok Real'}
+#sm-ba td:nth-child(6)::before,#sm-bo td:nth-child(6)::before{content:'Selisih'}
+#sm-ba td:nth-child(7)::before,#sm-bo td:nth-child(7)::before{content:'Keterangan'}
+#sm-ba input.num,#sm-bo input.num{width:100%}
+#sm-main td .sm-cekbtn{float:none;margin-left:0;align-self:flex-start}
+#sm-cari-res .sm-scroll{max-height:none;overflow:visible}
 }
 @media (max-width:900px){
 #sm-box{width:98vw;max-width:98vw}
