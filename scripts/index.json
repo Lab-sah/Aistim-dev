@@ -51,8 +51,7 @@
     "penjualan.js",
     "pembatalan.js",
     "transpembelian.js",
-    "produks.js",
-    "aistimboard.js"
+    "produks.js"
   ],
   "hapus": [
     "pemindahan.js",
