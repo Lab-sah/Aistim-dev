@@ -18,10 +18,13 @@
 
     <div id="board-kartu" class="kartu board-kartu">
       <div><strong>Board (tab baru)</strong><small id="board-info"></small></div>
-      <label class="switch" title="Tampilkan Board di tab baru">
-        <input id="board-aktif" type="checkbox" aria-label="Aktifkan Board di tab baru">
-        <span></span>
-      </label>
+      <div class="kanan">
+        <span class="ver" id="board-ver" title="Versi Board" hidden></span>
+        <label class="switch" title="Tampilkan Board di tab baru">
+          <input id="board-aktif" type="checkbox" role="switch" aria-label="Aktifkan Board di tab baru">
+          <span></span>
+        </label>
+      </div>
     </div>
 
     <section id="view-memuat" role="status" aria-live="polite">
