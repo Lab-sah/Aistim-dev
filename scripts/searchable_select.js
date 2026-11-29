@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Searchable select (combobox dengan pencarian)
 // @namespace    http://tampermonkey.net/
-// @version      1.0.0
+// @version      1.0.1
 // @description  Dropdown select di ERZAP dapat dicari (gaya seperti Transfer Kas/Bank). Fitur diatur lewat AKSES_JSON (public/private/role).
 // @match        https://*.erzap.com/*
 // @match        https://erzap.com/*
