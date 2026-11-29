@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Cek Pemindahan (Lihat Stok)
 // @namespace    partdistro.erzap
-// @version      1.9.7
+// @version      1.9.8
 // @description  Tombol "Cek Pemindahan" di halaman Daftar Data Produk (dibuka dari menu Audit Stok di produks.js), khusus role pusat: pilih GUDANG, scan semua produk stok > 0 (jeda 4 detik antar halaman), tampilkan aktifitas terakhir; pemindahan dalam periode tanggal disembunyikan.
 // @match        https://*.erzap.com/produks*
 // @grant        none
@@ -258,7 +258,7 @@
   };
 
   // ===== Data dari halaman Lihat Stok (form pencarian + daftar gudang) =====
-  const SCRIPT_VERSION = '1.9.6';   // samakan dengan @version di atas (tampil di header popup)
+  const SCRIPT_VERSION = '1.9.8';   // samakan dengan @version di atas (tampil di header popup)
   const LS_URL = '/produk_gudangs/lihat_stok/new';
   const csrf = () => document.querySelector('meta[name=csrf-token]')?.content || '';
   // field form yang dipertahankan; filter lain dikosongkan. idoutlet_own dikosongkan = semua outlet
@@ -696,6 +696,18 @@
     const body = ov.querySelector('.cg-body');
     const stats = ov.querySelector('.cg-opwrap'); // dropdown operator (di sebelah kiri Periode)
     let opFilter = ''; // operator yang sedang difilter ('' = semua)
+    // Periode pemindahan baru tampil setelah scan selesai (atau dihentikan); selama scan / sebelum scan disembunyikan.
+    // Baris bar statistik ikut disembunyikan kalau periode dan dropdown operator sama-sama tidak tampil.
+    const statsBar = ov.querySelector('.cg-stats');
+    const periodEl = ov.querySelector('.cg-period');
+    let selesai = false;
+    const syncPeriode = () => {
+      periodEl.style.display = selesai ? '' : 'none';
+      statsBar.style.display = (selesai || stats.style.display === 'flex') ? '' : 'none';
+    };
+    new MutationObserver(syncPeriode).observe(stats, { attributes: true, attributeFilter: ['style'] });
+    const setSelesai = (v) => { selesai = v; syncPeriode(); };
+    syncPeriode();
 
     let running = false;
     let stopReq = false;
@@ -789,7 +801,7 @@
 
     // isi dropdown Gudang (semua outlet); pilihan terakhir diingat
     const gdSel = ov.querySelector('.cg-gd');
-    const emptyMsg = () => { stats.style.display = 'none'; stats.innerHTML = ''; ov.querySelector('.cg-info').textContent = '';
+    const emptyMsg = () => { setSelesai(false); stats.style.display = 'none'; stats.innerHTML = ''; ov.querySelector('.cg-info').textContent = '';
       tg.style.display = 'none'; status.textContent = '';
       body.innerHTML = '<div class="cg-empty">Pilih Gudang lalu klik <b>Scan semua halaman</b>.</div>'; };
     loadTemplate().then((t) => {
@@ -902,7 +914,7 @@
     }
 
     const begin = () => {
-      running = true; stopReq = false; done = 0; finishedWord = '';
+      running = true; stopReq = false; done = 0; finishedWord = ''; setSelesai(false);
       gdSel.disabled = true; setBtn('stop');
     };
     let lastTotal = 0;
@@ -930,6 +942,7 @@
       setToggle(); updateStats(); applyOpFilter(); renumber();
       running = false;
       gdSel.disabled = false;
+      setSelesai(true);
     };
 
     async function run(st) {
