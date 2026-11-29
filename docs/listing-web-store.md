@@ -94,7 +94,7 @@ Jawab sesuai perilaku sebenarnya, lalu cocokkan dengan `privacy-policy.html`. Pe
 
 Pernyataan sertifikasi (tiga kotak centang: tidak menjual data ke pihak ketiga di luar kasus yang diizinkan, tidak memakai data di luar tujuan fitur, tidak memakainya untuk menilai kelayakan kredit) sesuai dengan perilaku ekstensi.
 
-URL Kebijakan Privasi: isi dengan alamat publik `privacy-policy.html` setelah poin kontak di dalamnya (`[NAMA PENGEMBANG]`, `[ALAMAT KONTAK]`) diisi.
+URL Kebijakan Privasi: isi dengan alamat publik `privacy-policy.html` atau `privacy-policy.md` (kontak di poin 13 sudah diisi).
 
 ## 7. Aset listing
 

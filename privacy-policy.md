@@ -106,6 +106,4 @@ Jika kebijakan ini berubah, tanggal "terakhir diperbarui" di atas akan diganti d
 
 ## 13. Kontak
 
-Pertanyaan tentang kebijakan ini dapat dikirim ke **[NAMA PENGEMBANG]** melalui **[ALAMAT KONTAK]**.
-
-> Isi [NAMA PENGEMBANG] dan [ALAMAT KONTAK] sebelum dipublikasikan. Chrome Web Store meminta alamat kontak yang bisa dihubungi.
+Pertanyaan tentang kebijakan ini dapat dikirim ke email [sentot.timoritel@gmail.com](mailto:sentot.timoritel@gmail.com).
