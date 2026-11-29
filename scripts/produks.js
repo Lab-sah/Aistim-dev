@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ERZAP - Audit Stok (Daftar Data Produk)
 // @namespace    partdistro.erzap.produks
-// @version      1.7.0
-// @description  Menambahkan tombol Audit Stok (Stok Negatif, Cek Pemindahan, Digital Aktivasi, Stok Terpesan, Analisa Stok) di halaman Daftar Data Produk ERZAP. v1.6.0: klik angka Terpesan menampilkan No Faktur, Outlet, Store
+// @version      1.7.1
+// @description  Menambahkan tombol Audit Produks (Stok Negatif, Cek Pemindahan, Digital Aktivasi, Stok Terpesan, Analisa Stok) di halaman Daftar Data Produk ERZAP. v1.6.0: klik angka Terpesan menampilkan No Faktur, Outlet, Store
 // @author       Pak mon
 // @match        https://*.erzap.com/produks*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -14,7 +14,7 @@
   'use strict';
 
   // ===== KONFIGURASI =====
-  var AUDIT_STOK_LABEL = 'Audit Stok';
+  var AUDIT_STOK_LABEL = 'Audit Produks';
   var ANCHOR_TEXT = 'Tambah Data Marketplace';
   var BUTTON_COLOR = '#1897ff';        // sama dengan tombol "Tambah Data Marketplace"
   var BUTTON_COLOR_HOVER = '#0f86e6';
@@ -28,7 +28,7 @@
   var SUB_KATEGORI_ID = 9;
   var MAX_PAGES = 200;
 
-  // Pilihan yang muncul setelah tombol Audit Stok diklik (ubah url sesuai kebutuhan)
+  // Pilihan yang muncul setelah tombol Audit Produks diklik (ubah url sesuai kebutuhan)
   var MENU_ITEMS = [
     {
       label: 'Stok Negatif',
@@ -71,7 +71,7 @@
   var tutupMenuAktif = null;   // fungsi penutup menu milik tombol yang sedang terpasang
 
   // ===== HAK AKSES (JSON) =====
-  // "public"  -> fitur (menu Audit Stok) yang boleh dipakai SEMUA user. Kosong = tidak ada.
+  // "public"  -> fitur (menu Audit Produks) yang boleh dipakai SEMUA user. Kosong = tidak ada.
   // "role"    -> "nama" dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil, harus kata utuh:
   //              "ISA" cocok dengan "ISA RAHMA", tidak dengan "LISA"); "fitur" = fitur untuk role itu ("*" = semua).
   // "private" -> catatan fitur yang khusus role. Tidak dibaca kode; yang menentukan adalah "fitur" di tiap role.
@@ -154,7 +154,7 @@
     b.click();
   }
 
-  // ===== Tombol & menu Audit Stok =====
+  // ===== Tombol & menu Audit Produks =====
   // Sembunyikan menu yang tidak boleh dipakai user ini; bila tidak ada satu pun, tampilkan pesan.
   function tampilkanMenuSesuaiAkses(menu) {
     var ada = 0;
