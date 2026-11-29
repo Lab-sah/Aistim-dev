@@ -1,7 +1,7 @@
 (function() {
   'use strict';
 
-  var VERSION = '2.10.8';
+  var VERSION = '2.11.0';
   console.log('[Aistim] ===== Content script v' + VERSION + ' loaded =====');
 
   // Shim: listener window 'load' tetap jalan walau script diinject setelah load selesai
