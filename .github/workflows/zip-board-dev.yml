@@ -1,8 +1,9 @@
 name: Zip Board dev
 
-# Zip uji untuk branch Aistim-board: Aistim-board-dev-<versi>.zip (manifest.json di root zip, siap "Load unpacked").
-# Diunduh dari tab Actions -> run terbaru "Zip Board dev" -> bagian Artifacts (perlu login GitHub).
-# Bukan rilis: tidak membuat tag atau release, tidak menyentuh update_url, tidak mengunggah ke Chrome Web Store.
+# Dua zip untuk branch Aistim-board, diunduh dari tab Actions -> run terbaru "Zip Board dev" -> bagian Artifacts (perlu login GitHub):
+#   - Aistim-board-dev-<versi>.zip : untuk uji (manifest.json di root zip, siap "Load unpacked")
+#   - Aistim-dev-store-<versi>.zip : untuk Chrome Web Store (hasil tools/build-store.py), diunggah manual di Dashboard
+# Bukan rilis: tidak membuat tag atau release, tidak menyentuh update_url, tidak mengunggah otomatis ke Chrome Web Store.
 
 on:
   push:
@@ -42,8 +43,32 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Zip Web Store dari tools/build-store.py (tanpa key/update_url, izin dipersempit). Isinya diekstrak dulu supaya
+      # artifact yang diunduh langsung berupa zip Web Store (manifest.json di root), bukan zip di dalam zip.
+      - name: Bangun zip Web Store
+        run: |
+          python3 tools/build-store.py "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/store"
+          unzip -q "$RUNNER_TEMP/Aistim-dev-store-$VERSION.zip" -d "$RUNNER_TEMP/store"
+          python3 - "$RUNNER_TEMP/store/manifest.json" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1]))
+          assert "key" not in m and "update_url" not in m, "key/update_url masih ada"
+          assert "<all_urls>" not in json.dumps(m), "masih ada <all_urls>"
+          print("Manifest store OK:", m["version"])
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aistim-dev-store-${{ env.VERSION }}
+          path: ${{ runner.temp }}/store/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Ringkasan
         run: |
           echo "### Aistim-board-dev-$VERSION.zip" >> "$GITHUB_STEP_SUMMARY"
-          echo "Unduh dari bagian **Artifacts** di bawah, ekstrak, lalu Load unpacked di chrome://extensions." >> "$GITHUB_STEP_SUMMARY"
+          echo "Untuk uji: unduh dari bagian **Artifacts** di bawah, ekstrak, lalu Load unpacked di chrome://extensions." >> "$GITHUB_STEP_SUMMARY"
+          echo "### Aistim-dev-store-$VERSION.zip" >> "$GITHUB_STEP_SUMMARY"
+          echo "Untuk Chrome Web Store: unggah zip ini apa adanya (jangan diekstrak) di Dashboard -> Package -> Upload new package." >> "$GITHUB_STEP_SUMMARY"
           echo "Commit: \`${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
