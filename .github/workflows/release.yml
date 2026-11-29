@@ -32,7 +32,7 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           ZIP="Aistim-dev-$VERSION.zip"
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
-          zip -r "$ZIP" manifest.json background content popup icons scripts
+          zip -r "$ZIP" manifest.json background content popup icons scripts board
           unzip -l "$ZIP" | grep -E ' manifest\.json$' || { echo "manifest.json tidak ada di root zip"; exit 1; }
 
       - name: Build ZIP untuk Chrome Web Store (tanpa key/update_url, izin dipersempit)
@@ -71,7 +71,7 @@ jobs:
           npx --yes crx3@2.0.0 -p "$KEYFILE" -o "$CRX" -x updates.xml \
             --crxURL "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${CRX}" \
             --appVersion "$VERSION" \
-            manifest.json background content popup icons scripts
+            manifest.json background content popup icons scripts board
           rm -f "$KEYFILE"
           grep -q "appid=\"$ID_MANIFEST\"" updates.xml || { echo "appid di updates.xml tidak cocok"; exit 1; }
           echo "CRX=$CRX" >> "$GITHUB_ENV"

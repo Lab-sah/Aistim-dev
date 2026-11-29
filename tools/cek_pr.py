@@ -15,7 +15,7 @@ import json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'origin/main'
-EKSTENSI = ('manifest.json', 'background/', 'content/', 'popup/', 'icons/')
+EKSTENSI = ('manifest.json', 'background/', 'content/', 'popup/', 'icons/', 'board/')
 galat, catatan = [], []
 
 
@@ -42,7 +42,7 @@ def angka(v):
 
 
 # 1. Sintaks JS
-js = [os.path.join(d, f) for d in ('scripts', 'background', 'content', 'popup')
+js = [os.path.join(d, f) for d in ('scripts', 'background', 'content', 'popup', 'board')
       for f in sorted(os.listdir(os.path.join(ROOT, d))) if f.endswith('.js')]
 if shutil.which('node'):
     for f in js:
