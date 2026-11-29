@@ -1,0 +1,49 @@
+name: Zip Board dev
+
+# Zip uji untuk branch Aistim-board: Aistim-board-dev-<versi>.zip (manifest.json di root zip, siap "Load unpacked").
+# Diunduh dari tab Actions -> run terbaru "Zip Board dev" -> bagian Artifacts (perlu login GitHub).
+# Bukan rilis: tidak membuat tag atau release, tidak menyentuh update_url, tidak mengunggah ke Chrome Web Store.
+
+on:
+  push:
+    branches: [Aistim-board]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baca versi dan cek isi
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          for d in manifest.json background content popup icons scripts board; do
+            [ -e "$d" ] || { echo "$d tidak ada"; exit 1; }
+          done
+          echo "Versi: $VERSION"
+
+      # Artifact diunduh sebagai Aistim-board-dev-<versi>.zip; isinya folder di bawah ini, langsung di root zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aistim-board-dev-${{ env.VERSION }}
+          path: |
+            manifest.json
+            background
+            content
+            popup
+            icons
+            scripts
+            board
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Ringkasan
+        run: |
+          echo "### Aistim-board-dev-$VERSION.zip" >> "$GITHUB_STEP_SUMMARY"
+          echo "Unduh dari bagian **Artifacts** di bawah, ekstrak, lalu Load unpacked di chrome://extensions." >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: \`${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
