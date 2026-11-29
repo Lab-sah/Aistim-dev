@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aistim Board</title>
   <link rel="stylesheet" href="style.css">
+  <!-- Disembunyikan sampai gerbang.js memutuskan (saklar Board di popup Aistim Tool) -->
+  <style>html { visibility: hidden; }</style>
+  <script src="gerbang.js"></script>
 </head>
 <body>
   <!-- Latar gelombang: aktif hanya saat pilihan "Gelombang" dipakai (script.js) -->
@@ -186,6 +189,5 @@
     </form>
   </dialog>
 
-  <script src="script.js"></script>
 </body>
 </html>

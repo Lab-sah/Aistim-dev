@@ -384,3 +384,7 @@ header { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(-
 #izin small { display: block; color: var(--muted); font-size: 11px; }
 #izin-tombol { flex: none; padding: 4px 10px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 #update-link { flex: none; padding: 4px 10px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+
+/* Saklar Board (tab baru) */
+.board-kartu { justify-content: space-between; }
+.board-kartu small { display: block; color: var(--muted); font-size: 12px; }
