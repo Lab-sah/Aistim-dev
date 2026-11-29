@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Stok Negatif
 // @namespace    partdistro.erzap.stoknegatif
-// @version      1.2.7
+// @version      1.2.8
 // @description  Tombol "Stok Negatif" di halaman Daftar Data Produk ERZAP (dibuka dari menu Audit Stok di produks.js), khusus role pusat (pilih toko dulu): daftar stok toko < 0, solusi (Cek Gudang / Buat BA), form BA Stok In & Stok Out, dan analisa.
 // @author       PartDistro Indonesia
 // @match        https://*.erzap.com/produks*
@@ -224,6 +224,16 @@ body.sm-open{overflow:hidden!important}
 body.sm-open .ui-dialog{z-index:100002!important}
 body.sm-open .ui-widget-overlay{z-index:100001!important}
 #sm-cari-res .sm-scroll{max-height:320px;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;border-bottom:2px solid #8f98a3}
+@media (max-width:700px){
+#sm-ana .sm-kat thead{display:none}
+#sm-ana .sm-kat,#sm-ana .sm-kat tbody,#sm-ana .sm-kat tr{display:block}
+#sm-ana .sm-kat tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;border:1px solid #e3e6ea;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+#sm-ana .sm-kat td{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border:0;padding:2px 0;white-space:normal;text-align:left}
+#sm-ana .sm-kat td:first-child{grid-column:1/-1;font-weight:600;word-break:break-word}
+#sm-ana .sm-kat td:nth-child(4){grid-column:1/-1;width:auto!important;padding:4px 0}
+#sm-ana .sm-kat td:nth-child(4) .sm-bar{width:100%}
+#sm-ana .sm-kat td[data-l]::before{content:attr(data-l);color:#888;font-size:12px;font-weight:400}
+}
 @media (max-width:900px){
 #sm-box{width:98vw;max-width:98vw}
 .sm-head{padding:8px 10px!important;flex-wrap:wrap;gap:6px}
@@ -657,8 +667,8 @@ body.sm-open .ui-widget-overlay{z-index:100001!important}
         card(uTutup, 'Unit bisa ditutup dari gudang', '#0a7d2c') +
         card(uSisa, 'Sisa unit perlu BA', '#c25e00') +
       '</div>' +
-      '<div class="sm-panel"><h4>Per Kategori</h4><table><thead><tr><th>Kategori</th><th class="c">Produk</th><th class="c">Unit Negatif</th><th></th><th class="c">Perlu Dicek</th><th class="c">Buat BA</th></tr></thead><tbody>' +
-        kat.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="c">${v.n}</td><td class="n neg">${v.u}</td><td style="width:30%"><div class="sm-bar"><span style="width:${v.u / maxU * 100}%"></span></div></td><td class="n pos">${v.cek}</td><td class="n" style="color:#c25e00">${v.ba}</td></tr>`).join('') +
+      '<div class="sm-panel"><h4>Per Kategori</h4><table class="sm-kat"><thead><tr><th>Kategori</th><th class="c">Produk</th><th class="c">Unit Negatif</th><th></th><th class="c">Perlu Dicek</th><th class="c">Buat BA</th></tr></thead><tbody>' +
+        kat.map(([k, v]) => `<tr><td>${esc(k)}</td><td data-l="Produk" class="c">${v.n}</td><td data-l="Unit Negatif" class="n neg">${v.u}</td><td style="width:30%"><div class="sm-bar"><span style="width:${v.u / maxU * 100}%"></span></div></td><td data-l="Perlu Dicek" class="n pos">${v.cek}</td><td data-l="Buat BA" class="n" style="color:#c25e00">${v.ba}</td></tr>`).join('') +
       '</tbody></table></div>';
   }
 
