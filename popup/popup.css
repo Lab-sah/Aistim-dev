@@ -57,17 +57,17 @@ header .switch input:checked + span::after { transform: translateX(10px); }
 #engine-help b { color: #2a0e12; font-weight: 600; }
 #cari-script { width: 100%; margin-bottom: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--ink); color: inherit; font: inherit; }
 #manager { list-style: none; margin: 0; padding: 0 2px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; align-content: start; }
-#manager li { min-width: 0; position: relative; display: flex; gap: 10px; align-items: center; padding: 9px 12px 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-#manager li::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: transparent; }
-#manager li.on::before { background: var(--accent); }
-#manager li.off { opacity: .6; }
-#manager .isi { flex: 1; min-width: 0; }
-#manager .baris { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-#manager .nama { font-size: 14px; font-weight: 600; word-break: break-word; }
-#manager .ver { padding: 1px 6px; border-radius: 6px; background: var(--ink); color: var(--muted); font-size: 11px; }
-#manager .des { margin: 2px 0 0; color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#manager .chips { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
-#manager .chip { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#manager, #board-list) li { min-width: 0; position: relative; display: flex; gap: 10px; align-items: center; padding: 9px 12px 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+:is(#manager, #board-list) li::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: transparent; }
+:is(#manager, #board-list) li.on::before { background: var(--accent); }
+:is(#manager, #board-list) li.off { opacity: .6; }
+:is(#manager, #board-list) .isi { flex: 1; min-width: 0; }
+:is(#manager, #board-list) .baris { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+:is(#manager, #board-list) .nama { font-size: 14px; font-weight: 600; word-break: break-word; }
+:is(#manager, #board-list) .ver { padding: 1px 6px; border-radius: 6px; background: var(--ink); color: var(--muted); font-size: 11px; }
+:is(#manager, #board-list) .des { margin: 2px 0 0; color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:is(#manager, #board-list) .chips { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+:is(#manager, #board-list) .chip { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #pesan { min-height: 18px; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 #pesan.err { color: var(--danger); }
 #pesan.ok { color: #15803d; }
@@ -77,8 +77,8 @@ header .switch input:checked + span::after { transform: translateX(10px); }
   main { padding: 16px; }
 }
 #tabs button[aria-selected="true"] { box-shadow: 0 2px 10px -3px rgba(229,25,45,.9); }
-#manager li.on { box-shadow: 0 0 14px -4px rgba(229,25,45,.55); border-color: rgba(229,25,45,.45); }
-#manager li.on::before { box-shadow: 0 0 10px rgba(229,25,45,.9); }
+:is(#manager, #board-list) li.on { box-shadow: 0 0 14px -4px rgba(229,25,45,.55); border-color: rgba(229,25,45,.45); }
+:is(#manager, #board-list) li.on::before { box-shadow: 0 0 10px rgba(229,25,45,.9); }
 .switch input:checked + span { box-shadow: 0 0 12px rgba(229,25,45,.6); }
 #pad button:hover { box-shadow: 0 0 12px rgba(229,25,45,.35); }
 /* Hanya daftar script (dan panel tab lain) yang bisa digulir; header dan tab tetap */
@@ -111,22 +111,22 @@ header, #tabs { flex: none; }
 #engine-halaman { margin: -4px 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; }
 #engine-halaman.ok { color: var(--ok); background: rgba(21,128,61,.1); border: 1px solid rgba(21,128,61,.35); }
 #engine-halaman.warn { color: #b45309; background: rgba(217,119,6,.1); border: 1px solid rgba(217,119,6,.4); }
-#manager li.live { border-color: rgba(21,128,61,.55); box-shadow: 0 0 14px -4px rgba(21,128,61,.6); }
-#manager li.live::before { background: #16a34a; box-shadow: 0 0 10px rgba(22,163,74,.9); }
-#manager li.live .nama::after { content: "Aktif"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
-#manager li.tunggu .nama::after { content: "Belum aktif"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(217,119,6,.15); color: #b45309; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+:is(#manager, #board-list) li.live { border-color: rgba(21,128,61,.55); box-shadow: 0 0 14px -4px rgba(21,128,61,.6); }
+:is(#manager, #board-list) li.live::before { background: #16a34a; box-shadow: 0 0 10px rgba(22,163,74,.9); }
+:is(#manager, #board-list) li.live .nama::after { content: "Aktif"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+:is(#manager, #board-list) li.tunggu .nama::after { content: "Belum aktif"; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(217,119,6,.15); color: #b45309; font-size: 11px; font-weight: 700; vertical-align: 2px; }
 /* Tombol salin untuk teks yang diblok */
 #salin-pilihan { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 4px 18px rgba(229,25,45,.45); }
 /* Versi di kanan atas, tepat di atas toggle */
-#manager .kanan { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-#manager .kanan .ver { white-space: nowrap; }
+:is(#manager, #board-list) .kanan { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+:is(#manager, #board-list) .kanan .ver { white-space: nowrap; }
 /* Badge versi dan toggle berukuran sama (serasi) */
-#manager .kanan { align-items: stretch; }
-#manager .kanan .ver, #manager .kanan .switch { width: 54px; height: 24px; }
-#manager .kanan .ver { display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 12px; font-size: 11px; font-weight: 600; box-sizing: border-box; }
-#manager .switch span { border-radius: 12px; }
-#manager .switch span::after { top: 3px; left: 3px; width: 18px; height: 18px; }
-#manager .switch input:checked + span::after { transform: translateX(30px); }
+:is(#manager, #board-list) .kanan { align-items: stretch; }
+:is(#manager, #board-list) .kanan .ver, :is(#manager, #board-list) .kanan .switch { width: 54px; height: 24px; }
+:is(#manager, #board-list) .kanan .ver { display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 12px; font-size: 11px; font-weight: 600; box-sizing: border-box; }
+:is(#manager, #board-list) .switch span { border-radius: 12px; }
+:is(#manager, #board-list) .switch span::after { top: 3px; left: 3px; width: 18px; height: 18px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(30px); }
 #msg { text-align: left; }
 #belum { margin: 4px 0 10px; }
 /* Menu Tempel (tekan lama) */
@@ -167,11 +167,11 @@ header img { width: 28px; height: 28px; }
 #engine strong { font-size: 13px; }
 #engine small { font-size: 12px; }
 #cari-script { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; margin-bottom: 6px; }
-#manager li { padding: 8px 10px 8px 12px; border-radius: 8px; }
-#manager .nama { font-size: 13px; }
-#manager .des { font-size: 12px; }
-#manager .chip { font-size: 11px; }
-#manager .kanan .ver { font-size: 11px; }
+:is(#manager, #board-list) li { padding: 8px 10px 8px 12px; border-radius: 8px; }
+:is(#manager, #board-list) .nama { font-size: 13px; }
+:is(#manager, #board-list) .des { font-size: 12px; }
+:is(#manager, #board-list) .chip { font-size: 11px; }
+:is(#manager, #board-list) .kanan .ver { font-size: 11px; }
 #tabs button { font-size: 13px; }
 #pesan, #engine-halaman { font-size: 12px; }
 /* Tab dan tombol header disamakan dengan kolom Cari script: tinggi 28px, teks 12px */
@@ -181,43 +181,43 @@ header img { width: 28px; height: 28px; }
 #tabs button { height: 28px; padding: 0 10px; font-size: 12px; }
 /* Kartu script: satu baris setinggi kolom Cari script (28px), teks 12px */
 #manager { gap: 4px; }
-#manager li { min-height: 28px; padding: 0 8px 0 12px; border-radius: 7px; align-items: center; }
-#manager li::before { top: 6px; bottom: 6px; }
-#manager .isi { display: flex; align-items: center; min-width: 0; }
-#manager .baris { flex-wrap: nowrap; min-width: 0; }
-#manager .nama { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#manager .des, #manager .chips { display: none; }
-#manager li.live .nama::after, #manager li.tunggu .nama::after { margin-left: 6px; padding: 0 6px; font-size: 10px; }
-#manager .kanan { flex-direction: row; align-items: center; gap: 6px; }
-#manager .kanan .ver, #manager .kanan .switch { height: 18px; }
-#manager .kanan .ver { width: auto; min-width: 40px; padding: 0 6px; font-size: 10px; border-radius: 9px; }
-#manager .kanan .switch { width: 32px; }
-#manager .switch span { border-radius: 9px; }
-#manager .switch span::after { top: 2px; left: 2px; width: 14px; height: 14px; }
-#manager .switch input:checked + span::after { transform: translateX(14px); }
+:is(#manager, #board-list) li { min-height: 28px; padding: 0 8px 0 12px; border-radius: 7px; align-items: center; }
+:is(#manager, #board-list) li::before { top: 6px; bottom: 6px; }
+:is(#manager, #board-list) .isi { display: flex; align-items: center; min-width: 0; }
+:is(#manager, #board-list) .baris { flex-wrap: nowrap; min-width: 0; }
+:is(#manager, #board-list) .nama { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#manager, #board-list) .des, :is(#manager, #board-list) .chips { display: none; }
+:is(#manager, #board-list) li.live .nama::after, :is(#manager, #board-list) li.tunggu .nama::after { margin-left: 6px; padding: 0 6px; font-size: 10px; }
+:is(#manager, #board-list) .kanan { flex-direction: row; align-items: center; gap: 6px; }
+:is(#manager, #board-list) .kanan .ver, :is(#manager, #board-list) .kanan .switch { height: 18px; }
+:is(#manager, #board-list) .kanan .ver { width: auto; min-width: 40px; padding: 0 6px; font-size: 10px; border-radius: 9px; }
+:is(#manager, #board-list) .kanan .switch { width: 32px; }
+:is(#manager, #board-list) .switch span { border-radius: 9px; }
+:is(#manager, #board-list) .switch span::after { top: 2px; left: 2px; width: 14px; height: 14px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(14px); }
 /* Toggle script diperkecil */
-#manager .kanan .switch { width: 26px; height: 14px; }
-#manager .switch span { border-radius: 7px; }
-#manager .switch span::after { top: 2px; left: 2px; width: 10px; height: 10px; }
-#manager .switch input:checked + span::after { transform: translateX(12px); }
-#manager .kanan .ver { height: 14px; min-width: 36px; font-size: 9px; border-radius: 7px; }
+:is(#manager, #board-list) .kanan .switch { width: 26px; height: 14px; }
+:is(#manager, #board-list) .switch span { border-radius: 7px; }
+:is(#manager, #board-list) .switch span::after { top: 2px; left: 2px; width: 10px; height: 10px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(12px); }
+:is(#manager, #board-list) .kanan .ver { height: 14px; min-width: 36px; font-size: 9px; border-radius: 7px; }
 /* Match (situs target) ditampilkan lagi di bawah nama script, satu baris kecil */
-#manager li { padding-top: 4px; padding-bottom: 4px; }
-#manager .isi { flex-direction: column; align-items: stretch; gap: 1px; }
-#manager .chips { display: flex; flex-wrap: nowrap; overflow: hidden; margin-top: 0; gap: 4px; }
-#manager .chip { flex: 0 1 auto; min-width: 0; padding: 0 6px; border-radius: 8px; font-size: 10px; line-height: 14px; }
+:is(#manager, #board-list) li { padding-top: 4px; padding-bottom: 4px; }
+:is(#manager, #board-list) .isi { flex-direction: column; align-items: stretch; gap: 1px; }
+:is(#manager, #board-list) .chips { display: flex; flex-wrap: nowrap; overflow: hidden; margin-top: 0; gap: 4px; }
+:is(#manager, #board-list) .chip { flex: 0 1 auto; min-width: 0; padding: 0 6px; border-radius: 8px; font-size: 10px; line-height: 14px; }
 /* Kartu menyesuaikan isi: lebar penuh, tinggi bertambah bila match banyak/panjang (chip turun ke baris berikutnya) */
 #manager { padding-right: 0; scrollbar-gutter: stable; }
-#manager li { width: 100%; height: auto; }
-#manager .isi { flex: 1 1 auto; min-width: 0; }
-#manager .chips { flex-wrap: wrap; overflow: visible; }
-#manager .chip { max-width: 100%; }
+:is(#manager, #board-list) li { width: 100%; height: auto; }
+:is(#manager, #board-list) .isi { flex: 1 1 auto; min-width: 0; }
+:is(#manager, #board-list) .chips { flex-wrap: wrap; overflow: visible; }
+:is(#manager, #board-list) .chip { max-width: 100%; }
 /* Kartu tidak boleh terjepit saat daftar panjang: tinggi baris mengikuti isi, daftar yang digulir */
 #manager { grid-auto-rows: max-content; }
-#manager li { min-height: 28px; flex: none; }
-#manager .isi { flex-wrap: nowrap; }
-#manager .kanan .ver { width: 46px; min-width: 46px; padding: 0; justify-content: center; }
-#manager .kanan .switch { flex: none; }
+:is(#manager, #board-list) li { min-height: 28px; flex: none; }
+:is(#manager, #board-list) .isi { flex-wrap: nowrap; }
+:is(#manager, #board-list) .kanan .ver { width: 46px; min-width: 46px; padding: 0; justify-content: center; }
+:is(#manager, #board-list) .kanan .switch { flex: none; }
 /* Kartu Engine disamakan dengan kartu script: radius 8, strip warna di kiri, teks 12px */
 #engine { position: relative; min-height: 28px; gap: 8px; padding: 6px 10px 6px 12px; margin-bottom: 6px; border-radius: 8px; }
 #engine::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: #e9ccd0; }
@@ -268,10 +268,10 @@ header img { width: 28px; height: 28px; }
 /* Tombol "Salin teks terpilih" diperkecil */
 #salin-pilihan { bottom: 10px; padding: 4px 12px; font-size: 11px; font-weight: 600; line-height: 16px; box-shadow: 0 3px 12px rgba(229,25,45,.4); }
 /* Label "Aktif" / "Belum aktif" dipindah dari samping nama ke atas toggle */
-#manager li.live .nama::after, #manager li.tunggu .nama::after { content: none; }
-#manager li.tunggu .kanan { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
-#manager li.tunggu .kanan::before { flex: 0 0 100%; text-align: right; font-size: 10px; font-weight: 700; line-height: 12px; }
-#manager li.tunggu .kanan::before { content: "Belum aktif"; color: #b45309; }
+:is(#manager, #board-list) li.live .nama::after, :is(#manager, #board-list) li.tunggu .nama::after { content: none; }
+:is(#manager, #board-list) li.tunggu .kanan { flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
+:is(#manager, #board-list) li.tunggu .kanan::before { flex: 0 0 100%; text-align: right; font-size: 10px; font-weight: 700; line-height: 12px; }
+:is(#manager, #board-list) li.tunggu .kanan::before { content: "Belum aktif"; color: #b45309; }
 /* Menu Tempel (tekan lama) diperkecil, seragam dengan tombol "Salin teks terpilih": tinggi 24px, teks 11px */
 #menu-tempel { padding: 2px; border-radius: 8px; max-width: calc(100vw - 12px); box-shadow: 0 3px 12px rgba(0,0,0,.3); }
 #menu-tempel button { height: 24px; padding: 0 10px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 24px; }
@@ -291,16 +291,16 @@ header img { width: 28px; height: 28px; }
 #engine-help:not([hidden]) { margin: 0; border: 1px solid var(--line); border-top: 0; border-bottom: 0; border-radius: 0; background: var(--card); }
 #buka-detail { margin: 0 0 6px; border: 1px solid var(--accent); border-radius: 0 0 8px 8px; }
 /* Garis penanda status dipindah ke tepi luar kartu (border kiri), bukan strip di dalam */
-#manager li::before, #engine::before { display: none; }
-#manager li { border-left: 3px solid var(--line); padding-left: 9px; }
-#manager li.on { border-left-color: var(--accent); }
-#manager li.live { border-left-color: #16a34a; }
+:is(#manager, #board-list) li::before, #engine::before { display: none; }
+:is(#manager, #board-list) li { border-left: 3px solid var(--line); padding-left: 9px; }
+:is(#manager, #board-list) li.on { border-left-color: var(--accent); }
+:is(#manager, #board-list) li.live { border-left-color: #16a34a; }
 #engine { border-left: 3px solid var(--line); padding-left: 9px; }
 #engine.ok { border-left-color: #16a34a; }
 #engine.warn { border-left-color: #d97706; }
 #engine.warn:has(~ #engine-help:not([hidden])) ~ #engine-help, #engine.warn:has(~ #engine-help:not([hidden])) ~ #buka-detail { border-left: 3px solid #d97706; }
 /* Sudut seragam 8px, mengikuti kartu Engine Aktif */
-#engine, #engine-halaman, #manager li, #cari-script, #cari-list, #sync, #salin-pilihan, #menu-tempel, #tabs { border-radius: 8px; }
+#engine, #engine-halaman, :is(#manager, #board-list) li, #cari-script, #cari-list, #sync, #salin-pilihan, #menu-tempel, #tabs { border-radius: 8px; }
 #tabs button { border-radius: 6px; }
 #engine.warn:has(~ #engine-help:not([hidden])) { border-radius: 8px 8px 0 0; }
 #buka-detail { border-radius: 0 0 8px 8px; }
@@ -321,38 +321,38 @@ body { padding: 2px; }
 #engine #sync { flex: none; margin-left: auto; }
 /* Badge versi: di header dan di kartu script sama-sama rounded */
 h1 #ver { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: 3px; }
-#manager .kanan .ver { border-radius: 8px; }
-#manager .kanan .ver { border: 1px solid var(--line); background: #fff; }
+:is(#manager, #board-list) .kanan .ver { border-radius: 8px; }
+:is(#manager, #board-list) .kanan .ver { border: 1px solid var(--line); background: #fff; }
 /* Toggle dan badge versi di kartu script: ukuran sama (40x16px, sudut 8px) */
-#manager .kanan .ver, #manager .kanan .switch { width: 40px; min-width: 40px; height: 16px; border-radius: 8px; }
-#manager .kanan .ver { padding: 0; font-size: 10px; line-height: 14px; }
-#manager .switch span { border-radius: 8px; }
-#manager .switch span::after { top: 2px; left: 2px; width: 12px; height: 12px; }
-#manager .switch input:checked + span::after { transform: translateX(24px); }
+:is(#manager, #board-list) .kanan .ver, :is(#manager, #board-list) .kanan .switch { width: 40px; min-width: 40px; height: 16px; border-radius: 8px; }
+:is(#manager, #board-list) .kanan .ver { padding: 0; font-size: 10px; line-height: 14px; }
+:is(#manager, #board-list) .switch span { border-radius: 8px; }
+:is(#manager, #board-list) .switch span::after { top: 2px; left: 2px; width: 12px; height: 12px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(24px); }
 /* Toggle dipendekkan (28x16px); badge versi tetap selebar teksnya */
-#manager .kanan .switch { width: 28px; min-width: 28px; }
-#manager .switch input:checked + span::after { transform: translateX(12px); }
+:is(#manager, #board-list) .kanan .switch { width: 28px; min-width: 28px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(12px); }
 /* Badge versi dan toggle di sisi atas kartu, sejajar dengan nama script */
-#manager li { align-items: flex-start; }
-#manager .kanan { align-self: flex-start; margin-top: 1px; }
+:is(#manager, #board-list) li { align-items: flex-start; }
+:is(#manager, #board-list) .kanan { align-self: flex-start; margin-top: 1px; }
 /* Badge versi dan toggle sejajar: sama-sama 16px, satu garis tengah */
-#manager .kanan { align-items: center; }
-#manager .kanan .ver, #manager .kanan .switch { height: 16px; flex: none; align-self: center; margin: 0; }
-#manager .kanan .ver { display: flex; align-items: center; justify-content: center; box-sizing: border-box; line-height: 1; padding: 0; }
+:is(#manager, #board-list) .kanan { align-items: center; }
+:is(#manager, #board-list) .kanan .ver, :is(#manager, #board-list) .kanan .switch { height: 16px; flex: none; align-self: center; margin: 0; }
+:is(#manager, #board-list) .kanan .ver { display: flex; align-items: center; justify-content: center; box-sizing: border-box; line-height: 1; padding: 0; }
 /* Badge versi dan toggle dikecilkan lagi (tinggi 14px) */
-#manager .kanan .ver { width: 36px; min-width: 36px; height: 14px; font-size: 9px; border-radius: 7px; }
-#manager .kanan .switch { width: 24px; min-width: 24px; height: 14px; border-radius: 7px; }
-#manager .switch span { border-radius: 7px; }
-#manager .switch span::after { top: 2px; left: 2px; width: 10px; height: 10px; }
-#manager .switch input:checked + span::after { transform: translateX(10px); }
+:is(#manager, #board-list) .kanan .ver { width: 36px; min-width: 36px; height: 14px; font-size: 9px; border-radius: 7px; }
+:is(#manager, #board-list) .kanan .switch { width: 24px; min-width: 24px; height: 14px; border-radius: 7px; }
+:is(#manager, #board-list) .switch span { border-radius: 7px; }
+:is(#manager, #board-list) .switch span::after { top: 2px; left: 2px; width: 10px; height: 10px; }
+:is(#manager, #board-list) .switch input:checked + span::after { transform: translateX(10px); }
 /* Sudut badge versi dan toggle dikurangi (tidak lagi oval penuh) */
-#manager .kanan .ver, #manager .kanan .switch, #manager .switch span { border-radius: 4px; }
-#manager .switch span::after { border-radius: 3px; }
+:is(#manager, #board-list) .kanan .ver, :is(#manager, #board-list) .kanan .switch, :is(#manager, #board-list) .switch span { border-radius: 4px; }
+:is(#manager, #board-list) .switch span::after { border-radius: 3px; }
 /* Toggle kembali bulat (pil); hanya badge versi yang bersudut 4px */
-#manager .kanan .switch, #manager .switch span { border-radius: 7px; }
-#manager .switch span::after { border-radius: 50%; }
+:is(#manager, #board-list) .kanan .switch, :is(#manager, #board-list) .switch span { border-radius: 7px; }
+:is(#manager, #board-list) .switch span::after { border-radius: 50%; }
 /* Script aktif di halaman ini: badge versi berlatar hijau */
-#manager li.live .kanan .ver { background: #16a34a; border-color: #16a34a; color: #fff; }
+:is(#manager, #board-list) li.live .kanan .ver { background: #16a34a; border-color: #16a34a; color: #fff; }
 /* Badge versi di header: sudut 4px, sama dengan badge versi di kartu script */
 h1 #ver { border-radius: 4px; }
 /* Ikon profil bulat di kanan header */
@@ -385,13 +385,5 @@ header { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(-
 #izin-tombol { flex: none; padding: 4px 10px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 #update-link { flex: none; padding: 4px 10px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
 
-/* Saklar Board (tab baru): saklar 24x14 dan badge versi 36x14, sama dengan kartu script */
-.board-kartu { justify-content: space-between; }
-.board-kartu small { display: block; color: var(--muted); font-size: 12px; }
-.board-kartu .kanan { flex: none; display: flex; align-items: center; gap: 6px; }
-.board-kartu .ver { display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; width: 36px; min-width: 36px; height: 14px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap; }
-.board-kartu .ver[hidden] { display: none; }
-.board-kartu .switch { width: 24px; min-width: 24px; height: 14px; }
-.board-kartu .switch span { border-radius: 7px; }
-.board-kartu .switch span::after { top: 2px; left: 2px; width: 10px; height: 10px; }
-.board-kartu .switch input:checked + span::after { transform: translateX(10px); }
+/* Kartu Board (tab baru): memakai struktur dan gaya yang sama dengan baris script (aturan #manager berlaku juga di sini) */
+#board-list { list-style: none; margin: 0 0 8px; padding: 0; }
