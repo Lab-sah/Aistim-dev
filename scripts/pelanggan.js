@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.2.0
+// @version      2.3.0
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -247,14 +247,43 @@
     });
   }
 
+  // Kolom filter Total Point / Total Deposit: tampil dengan pemisah ribuan,
+  // tetapi saat fokus (mengetik) dan saat kirim form nilainya tanpa koma.
+  const FILTER_IDS = ['pencarian_total_point', 'pencarian_nilai_deposit'];
+  const fmtFilter = (v) => {
+    const d = String(v).replace(/,/g, '').trim();
+    return /^\d+$/.test(d) ? Number(d).toLocaleString('en-US') : v;
+  };
+  const rawFilter = (v) => String(v).replace(/,/g, '');
+
+  function formatFilter() {
+    FILTER_IDS.forEach((id) => {
+      const e = document.getElementById(id);
+      if (!e || e.dataset.fmtRibuan) return;
+      e.dataset.fmtRibuan = '1';
+      e.value = fmtFilter(e.value);
+      e.addEventListener('focus', () => { e.value = rawFilter(e.value); });
+      e.addEventListener('blur', () => { e.value = fmtFilter(e.value); });
+    });
+  }
+
+  // Sebelum form dikirim, koma dibuang agar server menerima angka murni
+  document.addEventListener('submit', () => {
+    FILTER_IDS.forEach((id) => {
+      const e = document.getElementById(id);
+      if (e) e.value = rawFilter(e.value);
+    });
+  }, true);
+
   addButtons(document);
   formatAngka(document);
   formatPoinAwal();
+  formatFilter();
 
   // Tabel (DataTables) digambar ulang saat ganti halaman / sort / cari
   let timer = null;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => { addButtons(document); formatAngka(document); formatPoinAwal(); }, 100);
+    timer = setTimeout(() => { addButtons(document); formatAngka(document); formatPoinAwal(); formatFilter(); }, 100);
   }).observe(document.body, { childList: true, subtree: true });
 })();
