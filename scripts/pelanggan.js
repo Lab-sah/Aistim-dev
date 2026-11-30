@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.3.0
+// @version      2.3.1
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -262,6 +262,22 @@
       if (!e || e.dataset.fmtRibuan) return;
       e.dataset.fmtRibuan = '1';
       e.value = fmtFilter(e.value);
+      // Format langsung saat mengetik; posisi kursor dijaga berdasarkan jumlah digit
+      e.addEventListener('input', () => {
+        const pos = e.selectionStart;
+        const before = pos == null ? -1 : e.value.slice(0, pos).replace(/\D/g, '').length;
+        const digits = e.value.replace(/\D/g, '');
+        const formatted = digits ? Number(digits).toLocaleString('en-US') : '';
+        e.value = formatted;
+        if (before < 0) return;
+        let count = 0, newPos = formatted.length;
+        for (let i = 0; i < formatted.length; i++) {
+          if (/\d/.test(formatted[i])) count++;
+          if (count === before) { newPos = i + 1; break; }
+        }
+        if (before === 0) newPos = 0;
+        try { e.setSelectionRange(newPos, newPos); } catch (err) { /* abaikan */ }
+      });
       e.addEventListener('focus', () => { e.value = rawFilter(e.value); });
       e.addEventListener('blur', () => { e.value = fmtFilter(e.value); });
     });
