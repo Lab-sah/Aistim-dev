@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.0.1
+// @version      2.1.0
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -221,12 +221,24 @@
     });
   }
 
+  // Kolom ke-7 (indeks 6): angka murni diberi pemisah ribuan (1234 -> 1,234).
+  // Aman dijalankan berulang: teks yang sudah berformat tidak cocok lagi.
+  function formatAngka(root) {
+    root.querySelectorAll('tr.odd, tr.even').forEach((r) => {
+      const c = r.children[6];
+      if (!c) return;
+      const t = c.textContent.trim();
+      if (/^\d+$/.test(t)) c.textContent = Number(t).toLocaleString('en-US');
+    });
+  }
+
   addButtons(document);
+  formatAngka(document);
 
   // Tabel (DataTables) digambar ulang saat ganti halaman / sort / cari
   let timer = null;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => addButtons(document), 100);
+    timer = setTimeout(() => { addButtons(document); formatAngka(document); }, 100);
   }).observe(document.body, { childList: true, subtree: true });
 })();
