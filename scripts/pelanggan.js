@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.1.0
+// @version      2.2.0
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -232,13 +232,29 @@
     });
   }
 
+  // Tabel yang punya kolom "Poin Awal": angka murni diberi pemisah ribuan.
+  function formatPoinAwal() {
+    document.querySelectorAll('table').forEach((t) => {
+      const heads = [...t.querySelectorAll('th')];
+      const idx = heads.findIndex((h) => h.innerText.trim() === 'Poin Awal');
+      if (idx < 0) return;
+      t.querySelectorAll('tr').forEach((r) => {
+        const c = r.children[idx];
+        if (!c || c.tagName !== 'TD') return;
+        const v = c.textContent.trim();
+        if (/^\d+$/.test(v)) c.textContent = Number(v).toLocaleString('en-US');
+      });
+    });
+  }
+
   addButtons(document);
   formatAngka(document);
+  formatPoinAwal();
 
   // Tabel (DataTables) digambar ulang saat ganti halaman / sort / cari
   let timer = null;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => { addButtons(document); formatAngka(document); }, 100);
+    timer = setTimeout(() => { addButtons(document); formatAngka(document); formatPoinAwal(); }, 100);
   }).observe(document.body, { childList: true, subtree: true });
 })();
