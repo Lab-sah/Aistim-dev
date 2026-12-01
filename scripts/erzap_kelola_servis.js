@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
-// @version      1.0.2
-// @description  [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
+// @version      1.0.3
+// @description  [v1.0.3] Tambah Status Servis di bawah teknisi/mekanik pada daftar Kelola Servis (ikon info + status text). [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
 // @match        https://*.erzap.com/servis_elektroniks/kelola_servis/*
@@ -107,6 +107,18 @@
         return '';
     }
 
+    // Status Servis tiap unit di form detail (servis_elektronik_detailN[status_servis]); diambil dari option terpilih.
+    // Status unik, digabung koma bila servis punya beberapa unit.
+    function cariStatus(doc) {
+        const status = [];
+        doc.querySelectorAll('select[id$="_status_servis"]').forEach(sel => {
+            const o = sel.options[sel.selectedIndex];
+            const t = o && o.textContent ? teksBersih(o) : '';
+            if (t && !status.includes(t)) status.push(t);
+        });
+        return status.join(', '); // >1 unit digabung koma
+    }
+
     // Teknisi = input "Teknisi" tiap unit di form detail (servis_elektronik_detailN[user_teknisi_nama]), nilainya ada di atribut value.
     // Nama unik, digabung koma bila servis punya beberapa unit.
     function cariTeknisi(doc) {
@@ -160,7 +172,8 @@
         const teknisi = cariTeknisi(doc);
         const peta = cariTeknisiPeta(doc);
         const outlet = cariOutlet(doc) || '-';
-        const hasil = { outlet, tipe, teknisi, peta };
+        const status = cariStatus(doc) || '-';
+        const hasil = { outlet, tipe, teknisi, peta, status };
         if (outlet === '-') catatSekali('o|' + url, '[erzap_kelola_servis] outlet belum terbaca di', url);
         if (!teknisi) catatSekali('t|' + url, '[erzap_kelola_servis] ' + IST_KECIL + ' belum terisi di', url);
         // Belum lengkap: bisa saja memang belum ditugaskan. Simpan sementara supaya tidak diambil ulang setiap tabel
@@ -228,6 +241,12 @@
         (t || el).textContent = teks;
     }
 
+    // Isi teks status servis (ikon di sebelahnya dibiarkan)
+    function isiStatus(el, teks) {
+        const t = el.querySelector('.ks_status_teks');
+        (t || el).textContent = teks;
+    }
+
     // Isi bagian nama outlet di sel Outlet (bagian "Status: ..." di bawahnya dibiarkan)
     function isiOutlet(td, teks) {
         const t = td.querySelector('.ks_outlet_teks'); // hanya teksnya; ikon di sebelahnya dibiarkan
@@ -238,7 +257,7 @@
 
     function jalankanAntrian() {
         while (aktif < PARALEL && antrian.length) {
-            const { url, td, tdTipe, elTeknisi } = antrian.shift();
+            const { url, td, tdTipe, elTeknisi, elStatus } = antrian.shift();
             if (!td.isConnected) continue; // baris sudah hilang karena redraw
             aktif++;
             ambilOutlet(url)
@@ -247,6 +266,7 @@
                     tdTipe.textContent = d.tipe || '-';
                     tdTipe.style.whiteSpace = 'pre-line'; // unit kedua dst tampil di bawahnya
                     if (elTeknisi) isiTeknisi(elTeknisi, d.teknisi || '-');
+                    if (elStatus) isiStatus(elStatus, d.status || '-');
                     const tr = td.closest('tr');
                     if (tr) tr.dataset.ksTeknisi = d.teknisi || ''; // dipakai filter teknisi
                     simpanPeta(d.peta);
@@ -255,6 +275,7 @@
                     isiOutlet(td, '?'); td.title = String(e && e.message || e);
                     tdTipe.textContent = '?'; tdTipe.title = td.title;
                     if (elTeknisi) isiTeknisi(elTeknisi, '?');
+                    if (elStatus) isiStatus(elStatus, '?');
                     const tr = td.closest('tr');
                     if (tr) tr.dataset.ksTeknisi = ''; // gagal dimuat: dianggap tanpa teknisi
                 })
@@ -356,7 +377,7 @@
             const RE_KODE = /[A-Z]{2}\d{3,}-\d+/;
             const selProses = Array.from(tr.children).find(c => c.style.display !== 'none' && /^\s*proses\s+servis\s*$/i.test(c.textContent));
             const selKode = selProses || Array.from(tr.children).find(c => !c.className.includes('ks_') && RE_KODE.test(c.textContent));
-            let elTeknisi = null;
+            let elTeknisi = null, elStatus = null;
             if (selKode) {
                 elTeknisi = document.createElement('div');
                 elTeknisi.className = 'ks_teknisi';
@@ -368,7 +389,7 @@
                     'line-height:1.3;white-space:normal;overflow-wrap:anywhere;contain:inline-size';
                 elTeknisi.title = IST_TEKNISI;
                 const linkTek = selKode.querySelector('a');
-                // ikon profil dalam kotak berpojok oval; warna = warna link/tombol di sel yang sama (biru bawaan Erzap), sama dengan ikon lain
+                // ikon profil dalam kotas berpojok oval; warna = warna link/tombol di sel yang sama (biru bawaan Erzap), sama dengan ikon lain
                 const ikonTek = ikonKotak('fa-user', linkTek ? getComputedStyle(linkTek).color : '#0d6efd', ukuranIkon(linkTek || selKode));
                 const teksTek = document.createElement('span');
                 teksTek.className = 'ks_teknisi_teks';
@@ -377,8 +398,22 @@
                 elTeknisi.append(ikonTek, teksTek);
                 tundaTampil(elTeknisi);
                 selKode.appendChild(elTeknisi);
+                // Status Servis: di bawah teknisi, same styling
+                elStatus = document.createElement('div');
+                elStatus.className = 'ks_status';
+                elStatus.style.cssText = 'display:flex;align-items:flex-start;justify-content:flex-start;gap:4px;text-align:left;color:#333;margin-top:3px;' +
+                    'line-height:1.3;white-space:normal;overflow-wrap:anywhere;contain:inline-size';
+                elStatus.title = 'Status Servis';
+                const ikonStatus = ikonKotak('fa-info-circle', linkTek ? getComputedStyle(linkTek).color : '#0d6efd', ukuranIkon(linkTek || selKode));
+                const teksStatus = document.createElement('span');
+                teksStatus.className = 'ks_status_teks';
+                teksStatus.style.cssText = 'min-width:0;flex:1 1 auto';
+                teksStatus.textContent = '...';
+                elStatus.append(ikonStatus, teksStatus);
+                tundaTampil(elStatus);
+                selKode.appendChild(elStatus);
             }
-            antrian.push({ url, td, tdTipe, elTeknisi });
+            antrian.push({ url, td, tdTipe, elTeknisi, elStatus });
         });
         ikonAksi(tabel);
         telpJadiWA(tabel);
