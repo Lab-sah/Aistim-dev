@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Stok Negatif
 // @namespace    partdistro.erzap.stoknegatif
-// @version      1.2.9
+// @version      1.3.0
 // @description  Tombol "Stok Negatif" di halaman Daftar Data Produk ERZAP (dibuka dari menu Audit Stok di produks.js), khusus role pusat (pilih toko dulu): daftar stok toko < 0, solusi (Cek Gudang / Buat BA), form BA Stok In & Stok Out, dan analisa.
 // @author       PartDistro Indonesia
 // @match        https://*.erzap.com/produks*
@@ -1088,7 +1088,7 @@ body.sm-open .ui-widget-overlay{z-index:100001!important}
     const info = (teks) => { selToko.options[0].textContent = teks; };
     info('Memuat toko...');
     tokoMuat = daftarGudang().then(list => {
-      const toko = list.filter(g => /^TOKO\b/i.test(g.nama)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
+      const toko = list.filter(g => /^(TOKO|GUDANG|SERVICE)\b/i.test(g.nama)).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
       if (!toko.length) {
         console.warn('[stoknegatif.js] tidak ada gudang berawalan "TOKO". Gudang yang terbaca (' + list.length + '):', list.map(g => g.nama));
         info(list.length ? 'Tidak ada toko (lihat console)' : 'Daftar gudang kosong');
