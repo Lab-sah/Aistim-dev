@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
-// @version      1.0.0
-// @description  [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
+// @version      1.0.1
+// @description  [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
 // @match        https://*.erzap.com/servis_elektroniks/kelola_servis/*
@@ -532,9 +532,9 @@
                 const it = document.createElement('div');
                 it.setAttribute('role', 'option');
                 it.textContent = o.t;
-                const aktif = o.v === teknisiTerpilih;
+                const terpilih = o.v === teknisiTerpilih;
                 it.style.cssText = 'padding:6px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' +
-                    (i === sorot ? ';background:#e7f1ff' : '') + (aktif ? ';font-weight:600' : '');
+                    (i === sorot ? ';background:#e7f1ff' : '') + (terpilih ? ';font-weight:600' : '');
                 // pointerdown/mousedown (bukan click) supaya terjadi sebelum input kehilangan fokus; dijaga agar hanya sekali jalan
                 const ambil = e => { e.preventDefault(); e.stopPropagation(); if (it.dataset.dipilih) return; it.dataset.dipilih = '1'; pilih(o); };
                 it.addEventListener('pointerdown', ambil);
@@ -724,7 +724,9 @@
             opsiTeknisi = opsi;
             if (wrap.gambarUlang) wrap.gambarUlang();
         }
-        wrap.querySelector('#ks_filter_teknisi_info').textContent = belum ? 'memuat ' + IST_KECIL + ' ' + belum + ' baris...' : '';
+        const infoEl = wrap.querySelector('#ks_filter_teknisi_info');
+        const teksInfo = belum ? 'memuat ' + IST_KECIL + ' ' + belum + ' baris...' : '';
+        if (infoEl.textContent !== teksInfo) infoEl.textContent = teksInfo; // hanya bila berubah: isi ulang yang sama memicu MutationObserver terus-menerus
         terapkanFilterTeknisi();
     }
 
@@ -984,7 +986,7 @@ try {
         function periksa() {
             const tombol = cariTombol();
             if (!tombol) {
-                if (!adaPeringatan && cariStatus().length) { console.warn('[tutupservis] tombol #bt_ok (Tutup Servis) tidak ditemukan di halaman ini'); adaPeringatan = true; }
+                if (!adaPeringatan && cariStatus().length) { console.warn('[erzap_kelola_servis] tombol #bt_ok (Tutup Servis) tidak ditemukan di halaman ini'); adaPeringatan = true; }
                 return;
             }
             const alasan = alasanTerkunci();
