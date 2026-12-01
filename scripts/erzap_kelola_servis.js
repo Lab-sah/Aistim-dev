@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
-// @version      1.0.1
-// @description  [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
+// @version      1.0.2
+// @description  [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
 // @match        https://*.erzap.com/servis_elektroniks/kelola_servis/*
@@ -659,7 +659,13 @@
         const lamaDiBody = document.getElementById('ks_filter_teknisi_list'); // sisa combobox lama (halaman diganti AJAX)
         if (lamaDiBody) lamaDiBody.remove();
         daftar.addEventListener('mousedown', e => e.preventDefault()); // klik scrollbar daftar tidak boleh membuat kotak kehilangan fokus (daftar menutup)
-        const geser = () => { if (daftar.style.display !== 'none' && inp.isConnected) letakkanDaftar(); else if (!inp.isConnected) daftar.remove(); };
+        const geser = () => {
+            if (!inp.isConnected) { // kotak sudah diganti (halaman dimuat ulang lewat AJAX): bersihkan daftar dan lepas listener ini
+                daftar.remove();
+                window.removeEventListener('scroll', geser, true);
+                window.removeEventListener('resize', geser);
+            } else if (daftar.style.display !== 'none') letakkanDaftar();
+        };
         window.addEventListener('scroll', geser, true);
         window.addEventListener('resize', geser);
         kotak.append(inp, panah);
