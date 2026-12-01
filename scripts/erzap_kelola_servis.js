@@ -2,7 +2,7 @@
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
 // @version      1.0.3
-// @description  [v1.0.3] Tambah Status Servis di bawah kode servis (SRxxxx-xxxx) pada daftar Kelola Servis, di atas teknisi/mekanik (ikon info + status text). [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
+// @description  [v1.0.3] Tambah Status Servis di bawah kode servis (SRxxxx-xxxx) pada daftar Kelola Servis (ikon info + status text). [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
 // @match        https://*.erzap.com/servis_elektroniks/kelola_servis/*
@@ -380,7 +380,7 @@
             let elTeknisi = null, elStatus = null;
             if (selKode) {
                 const linkTek = selKode.querySelector('a');
-                // Status Servis: ditampilkan pertama, di bawah kode servis
+                // Status Servis: ditampilkan di bawah kode servis (hanya status, teknisi tidak ditampilkan di sini)
                 elStatus = document.createElement('div');
                 elStatus.className = 'ks_status';
                 elStatus.style.cssText = 'display:flex;align-items:flex-start;justify-content:flex-start;gap:4px;text-align:left;color:#333;margin-top:3px;' +
@@ -394,25 +394,6 @@
                 elStatus.append(ikonStatus, teksStatus);
                 tundaTampil(elStatus);
                 selKode.appendChild(elStatus);
-                // Teknisi/mekanik: ditampilkan setelah status, di bawah status servis
-                elTeknisi = document.createElement('div');
-                elTeknisi.className = 'ks_teknisi';
-                // Nama panjang turun ke baris berikutnya (tidak memanjang ke samping / melebarkan kolom):
-                // white-space:normal + overflow-wrap:anywhere boleh patah baris; contain:inline-size membuat teks ini tidak ikut
-                // menentukan lebar kolom (lebar kolom tetap ditentukan isi aslinya).
-                // Susunan: [ikon profil] [nama], rata kiri. Tulisan "Teknisi :" diganti ikon (arti ikon ada di tooltip).
-                elTeknisi.style.cssText = 'display:flex;align-items:flex-start;justify-content:flex-start;gap:4px;text-align:left;color:#333;margin-top:3px;' +
-                    'line-height:1.3;white-space:normal;overflow-wrap:anywhere;contain:inline-size';
-                elTeknisi.title = IST_TEKNISI;
-                // ikon profil dalam kotak berpojok oval; warna = warna link/tombol di sel yang sama (biru bawaan Erzap), sama dengan ikon lain
-                const ikonTek = ikonKotak('fa-user', linkTek ? getComputedStyle(linkTek).color : '#0d6efd', ukuranIkon(linkTek || selKode));
-                const teksTek = document.createElement('span');
-                teksTek.className = 'ks_teknisi_teks';
-                teksTek.style.cssText = 'min-width:0;flex:1 1 auto';
-                teksTek.textContent = '...';
-                elTeknisi.append(ikonTek, teksTek);
-                tundaTampil(elTeknisi);
-                selKode.appendChild(elTeknisi);
             }
             antrian.push({ url, td, tdTipe, elTeknisi, elStatus });
         });
