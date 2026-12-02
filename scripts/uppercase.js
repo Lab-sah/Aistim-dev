@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP Uppercase Semua Input
 // @namespace    partdistro.erzap
-// @version      2.2.0
+// @version      2.3.0
 // @description  Semua input text & textarea otomatis HURUF BESAR saat diketik / paste
 // @match        https://*.erzap.com/*
 // @match        https://erzap.com/*
@@ -74,11 +74,31 @@
     return false;
   }
 
+  // Halaman yang dijalankan uppercase: awal path URL (tanpa domain, tanpa ?query). Berlaku untuk semua subdomain erzap.com.
+  // Contoh: '/pelanggans' = daftar pelanggan dan halaman di bawahnya (/pelanggans/12). '/servis_elektroniks/new' = form servis baru.
+  // Tambah / hapus baris untuk mengatur halaman yang jalan. Daftar kosong = semua halaman.
+  const HALAMAN = [
+    '/servis_elektroniks/new',
+    '/pelanggans',
+  ];
+  function halamanCocok() {
+    if (!HALAMAN.length) return true;
+    const p = location.pathname.replace(/\/+$/, '');
+    return HALAMAN.some((h) => p === h || p.indexOf(h + '/') === 0);
+  }
+  // Tandai <html> supaya tampilan huruf besar (CSS) hanya aktif di halaman yang cocok, juga setelah pindah halaman tanpa reload
+  function perbarui() {
+    if (halamanCocok()) document.documentElement.setAttribute('data-uppercase-on', '1');
+    else document.documentElement.removeAttribute('data-uppercase-on');
+  }
+
   // Field yang dikecualikan (tambahkan sesuai kebutuhan): cocok ke id / name / class
   const EXCLUDE_PATTERN = /pass|email|e-mail|url|website|username|user_name|login|token|search|cari|captcha|kode_verif/i;
 
   function isTarget(el) {
     if (!el || !el.tagName) return false;
+    perbarui();
+    if (!halamanCocok()) return false;
     const tag = el.tagName;
     if (tag === 'TEXTAREA') {
       /* lanjut */
@@ -118,8 +138,10 @@
 
   // Tampilan huruf besar untuk semua field text (kecuali yang dikecualikan lewat atribut)
   const style = document.createElement('style');
-  style.textContent = 'input[type="text"]:not([data-no-upper]), textarea:not([data-no-upper]) { text-transform: uppercase; }';
+  style.textContent = 'html[data-uppercase-on] input[type="text"]:not([data-no-upper]), html[data-uppercase-on] textarea:not([data-no-upper]) { text-transform: uppercase; }';
   document.head.appendChild(style);
+  perbarui();
+  ['popstate', 'turbolinks:load', 'turbo:load', 'pageshow'].forEach(function (evt) { window.addEventListener(evt, perbarui); document.addEventListener(evt, perbarui); });
   }
 
   // Aktif hanya untuk yang punya fitur "uppercase". Nama kasir bisa dimuat belakangan, jadi selama nama belum
