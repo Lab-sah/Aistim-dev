@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP Uppercase Semua Input
 // @namespace    partdistro.erzap
-// @version      2.1.0
+// @version      2.2.0
 // @description  Semua input text & textarea otomatis HURUF BESAR saat diketik / paste
 // @match        https://*.erzap.com/*
 // @match        https://erzap.com/*
@@ -17,12 +17,12 @@
   // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua). Nama fitur: uppercase.
   // "role"    -> "nama" = teks yang dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil, cukup sebagian nama),
   //              "fitur" = fitur private yang boleh dipakai role itu.
-  // Saat ini "uppercase" ada di "public" (semua user). Untuk membatasi: pindahkan "uppercase" ke "private" lalu isi "role".
+  // Saat ini "uppercase" ada di "private": hanya role pusat. Untuk membuka ke semua user, pindahkan ke "public".
   // Catatan: ini hanya pengaturan tampilan di browser, BUKAN pengamanan.
   // Jika JSON salah ketik, akses ditutup (uppercase tidak aktif untuk siapa pun).
   const AKSES_JSON = `{
-    "public": ["uppercase"],
-    "private": [],
+    "public": [],
+    "private": ["uppercase"],
     "role": {
       "pusat": {
         "nama": ["SURYO", "SENTOT", "PUGUH", "DIMAS", "MANAJEMEN PUSAT"],
