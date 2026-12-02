@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP Uppercase Semua Input
 // @namespace    partdistro.erzap
-// @version      2.3.0
+// @version      2.4.0
 // @description  Semua input text & textarea otomatis HURUF BESAR saat diketik / paste
 // @match        https://*.erzap.com/*
 // @match        https://erzap.com/*
@@ -135,6 +135,16 @@
       }
     }, true);
   });
+
+  // Saat form disimpan: semua field target di form itu dipastikan huruf besar (nilai asli, bukan hanya tampilan),
+  // termasuk yang terisi lewat script lain / otomatis tanpa diketik.
+  document.addEventListener('submit', function (ev) {
+    const form = ev.target;
+    if (!form || !form.elements) return;
+    [].forEach.call(form.elements, function (el) {
+      if (isTarget(el)) toUpper(el);
+    });
+  }, true);
 
   // Tampilan huruf besar untuk semua field text (kecuali yang dikecualikan lewat atribut)
   const style = document.createElement('style');
