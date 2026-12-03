@@ -80,6 +80,7 @@
     "pesanan_web.js",
     "home.js",
     "kelolaservis.js",
-    "uppercase.js"
+    "uppercase.js",
+    "erzap_kelola_servis.js"
   ]
 }
