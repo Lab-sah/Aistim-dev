@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis
 // @namespace    http://tampermonkey.net/
-// @version      1.0.6
-// @description  [v1.0.6] Semua fitur menjadi private (akses terbatas per role user). [v1.0.4] Optimize cache handling & improve stability pada filter teknisi/mekanik di atas tabel. [v1.0.3] Tambah Status Servis di bawah kode servis (SRxxxx-xxxx) pada daftar Kelola Servis (ikon info + status text). [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
+// @version      1.0.7
+// @description  [v1.0.7] Sistem akses JSON dihapus (tidak pernah dipakai; semua fitur tetap aktif untuk semua user). [v1.0.6] Semua fitur menjadi private (akses terbatas per role user). [v1.0.4] Optimize cache handling & improve stability pada filter teknisi/mekanik di atas tabel. [v1.0.3] Tambah Status Servis di bawah kode servis (SRxxxx-xxxx) pada daftar Kelola Servis (ikon info + status text). [v1.0.2] Listener scroll/resize milik combobox filter dilepas saat kotaknya diganti (sebelumnya menumpuk tiap halaman dimuat ulang lewat AJAX). [v1.0.1] Perbaikan kecil (tidak ada perubahan tampilan). [v1.0.0] Diganti nama dari "Erzap - Kolom Outlet di Kelola Servis" (kelolaservis.js); isi sama dengan 1.0.97. [v1.0.96] Hanya untuk /servis_elektroniks/index_kelola/* dan /kelola_servis/* (halaman /servis_elektroniks punya skrip sendiri: servisindex.js). Daftar Kelola Servis (tabel bawaan Erzap tidak diubah: tanpa kolom tambahan, header/lebar/ukuran huruf/scrollbar/paginasi asli): nama outlet di dalam sel Edit Penerimaan, di bawah tombol Edit (tanpa kolom Outlet), tipe HP/motor di dalam sel Pelanggan (tanpa kolom Tipe), teknisi di bawah tombol Proses Servis, nomor HP jadi ikon WhatsApp, filter teknisi (combobox + pencarian) menggantikan kotak Teknisi di panel Pencarian dan memfilter lewat server (isi nama + ID teknisi lalu tombol Filter); kalau nama tidak ada di daftar, beralih ke filter bawaan Erzap. Detail servis: tombol "Tutup Servis" dikunci sampai Status Servis selesai/dibatalkan dan Disetujui Oleh terisi.
 // @author       You
 // @match        https://*.erzap.com/servis_elektroniks/index_kelola/*
 // @match        https://*.erzap.com/servis_elektroniks/kelola_servis/*
@@ -12,53 +12,6 @@
 
 (function() {
     'use strict';
-
-    // ===== Sistem Akses JSON =====
-    const AKSES_JSON = {
-      "public": [],
-      "private": ["outlet", "tipe", "wa", "ikon", "status", "teknisi", "filter", "validasi"],
-      "role": {
-        "pusat": {
-          "nama": ["SENTOT ARI HANDOKO", "MANAJEMEN PUSAT"],
-          "fitur": ["*"]
-        },
-        "cabang": {
-          "nama": ["PRAMUTECH"],
-          "fitur": ["outlet", "tipe", "wa", "filter"]
-        }
-      }
-    };
-
-    let aksesRole = { fitur: [] };
-    function bacaAkses() {
-        try {
-            const infoEl = document.querySelector('#info_kasir');
-            const infoTeks = infoEl ? infoEl.textContent.replace(/\s+/g, ' ').trim() : '';
-            if (!infoTeks) return;
-            if (!AKSES_JSON.role) return;
-            for (const r in AKSES_JSON.role) {
-                const rl = AKSES_JSON.role[r];
-                if (!rl.nama || !Array.isArray(rl.nama)) continue;
-                for (const n of rl.nama) {
-                    if (infoTeks.toLowerCase().includes(n.toLowerCase())) {
-                        aksesRole = rl;
-                        return;
-                    }
-                }
-            }
-        } catch (e) { console.error('[erzap_kelola_servis] bacaAkses error:', e); }
-    }
-    function bolehFitur(fitur) {
-        if (!AKSES_JSON) { console.error('[erzap_kelola_servis] AKSES_JSON tidak valid'); return false; }
-        const pub = AKSES_JSON.public || [];
-        const priv = AKSES_JSON.private || [];
-        if (pub.includes(fitur)) return true;
-        if (!priv.includes(fitur)) return true;
-        const roleF = aksesRole.fitur || [];
-        return roleF.includes('*') || roleF.includes(fitur);
-    }
-    bacaAkses();
-    new MutationObserver(() => bacaAkses()).observe(document.body, { childList: true, subtree: true });
 
     const CACHE_KEY = 'ks_outlet_cache_v7'; // v7: nilai {outlet, tipe, teknisi, peta}; v6 belum punya peta nama->ID teknisi
     const PARALEL = 4;
