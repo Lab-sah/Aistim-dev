@@ -79,6 +79,7 @@
     "ppob.js",
     "pesanan_web.js",
     "home.js",
-    "kelolaservis.js"
+    "kelolaservis.js",
+    "uppercase.js"
   ]
 }
