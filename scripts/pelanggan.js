@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.3.1
-// @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto
+// @version      2.6.0
+// @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto. Kartu punya tombol Data Poin (popup riwayat poin, filter periode/operator, statistik per jenis). Pemisah ribuan di tabel dan filter. Akses lewat AKSES_JSON.
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
 // @grant        none
@@ -10,6 +10,69 @@
 
 (function () {
   'use strict';
+
+  // ====== HAK AKSES & FITUR (JSON) ======
+  // "public"  -> fitur yang boleh dipakai SEMUA user.
+  // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua).
+  // Fitur: profilKartu (ikon profil + kartu pelanggan), dataPoin (tombol Data Poin di kartu).
+  // "role"    -> "nama" = teks yang dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil, cukup sebagian nama),
+  //              "fitur" = fitur private yang boleh dipakai role itu.
+  // Saat ini kedua fitur "public" (semua user). Untuk membatasi: pindahkan nama fitur ke "private" lalu isi "role".
+  // Catatan: ini hanya pengaturan tampilan di browser, BUKAN pengamanan.
+  // Jika JSON salah ketik, akses ditutup (kedua fitur tidak dipasang).
+  const AKSES_JSON = `{
+    "public": ["profilKartu", "dataPoin"],
+    "private": [],
+    "role": {
+      "pusat": {
+        "nama": ["SURYO", "SENTOT", "PUGUH", "DIMAS", "MANAJEMEN PUSAT"],
+        "fitur": ["*"]
+      }
+    }
+  }`;
+  const rapihNama = (t) => (t || '').replace(/\s+/g, ' ').trim();
+  function bacaAkses() {
+    try {
+      const a = JSON.parse(AKSES_JSON) || {};
+      const role = a.role && typeof a.role === 'object' ? a.role : {};
+      return {
+        public: Array.isArray(a.public) ? a.public.map(String) : [],
+        role: Object.keys(role).map((k) => {
+          const r = role[k] || {};
+          return {
+            nama: Array.isArray(r.nama) ? r.nama.map(String) : [],
+            fitur: Array.isArray(r.fitur) ? r.fitur.map(String) : [],
+          };
+        }),
+      };
+    } catch (err) {
+      console.error('[pelanggan.js] AKSES_JSON tidak valid -> akses ditutup:', err.message);
+      return { public: [], role: [] };
+    }
+  }
+  const AKSES = bacaAkses();
+  // Cadangan bila #info_kasir tidak ada: elemen daun berpola "NAMA (JABATAN)", mis. "SENTOT ARI HANDOKO (STAF IT)"
+  const RE_LABEL_USER = /^[A-Z][A-Z.' -]{2,60}\([^()]{2,40}\)$/;
+  function namaUser() {
+    const kasir = document.getElementById('info_kasir');
+    if (kasir) return rapihNama(kasir.textContent).toLowerCase();
+    for (const e of document.querySelectorAll('label, a, span, div, button')) {
+      if (e.children.length) continue;
+      const t = rapihNama(e.textContent);
+      if (RE_LABEL_USER.test(t)) return t.toLowerCase();
+    }
+    return '';
+  }
+  // true = boleh, false = tidak boleh, null = nama kasir belum terbaca (nama bisa dimuat belakangan)
+  function cekAkses(fitur) {
+    if (AKSES.public.indexOf(fitur) !== -1) return true;
+    const n = namaUser();
+    if (!n) return null;
+    for (const r of AKSES.role) {
+      if (r.nama.some((u) => n.indexOf(u.toLowerCase()) !== -1)) return r.fitur.indexOf('*') !== -1 || r.fitur.indexOf(fitur) !== -1;
+    }
+    return false;
+  }
 
   // QR Code Generator (c) Kazuhiko Arase, MIT License - http://www.d-project.com/
   // Disematkan langsung agar script tidak bergantung pada library dari luar.
@@ -291,7 +354,374 @@
     });
   }, true);
 
-  addButtons(document);
+  // ---------- Data Poin (tombol di Kartu Pelanggan + popup riwayat poin) ----------
+  // Dibungkus sendiri supaya nama fungsi / CSS (dp-*) tidak bentrok dengan kode kartu profil di atas.
+  const pasangTombolDataPoin = (function () {
+    /* ---------- CSS ---------- */
+    const css = `
+  #dp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}
+  #dp-box{background:#fff;border-radius:10px;width:min(1000px,100%);height:min(94vh,900px);display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #dp-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0d6efd;color:#fff;border-radius:10px 10px 0 0;font-weight:700;font-size:13px}
+  #dp-x{cursor:pointer;font-size:22px;line-height:1;padding:0 4px}
+  #dp-body{padding:12px 16px;font-size:12px;display:flex;flex-direction:column;overflow:hidden;min-height:0;flex:1}
+  #dp-body h4{margin:0 0 6px;font-size:12px;font-weight:700}
+  #dp-body>.dp-filter,#dp-body>.dp-info{flex:none}
+  #dp-content{display:flex;flex-direction:column;flex:1;min-height:0}
+  #dp-content>*{flex:none}
+  #dp-content>.dp-scroll.wide{flex:1 1 auto;min-height:160px;overflow-x:hidden;overflow-y:auto;margin-bottom:0}
+  .dp-filter{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px 12px;margin-bottom:12px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px}
+  .dp-filter label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#475569;font-weight:600;flex:1 1 130px;min-width:0}
+  .dp-filter input,.dp-filter select{height:30px;border:1px solid #cbd5e1;border-radius:6px;padding:0 8px;font-size:12px;background:#fff;width:100%;box-sizing:border-box}
+  .dp-seg{display:flex;flex:0 0 auto;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;background:#fff;height:30px;box-sizing:border-box}
+  .dp-seg button{height:28px;border:0;border-right:1px solid #cbd5e1;border-radius:0;background:#fff;padding:0 12px;font-size:12px;cursor:pointer}
+  .dp-seg button:last-child{border-right:0}
+  .dp-seg button.on{background:#0d6efd;color:#fff;font-weight:600}
+  .dp-info{font-size:11px;color:#64748b;margin:-4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dp-info button{height:22px;padding:0 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:11px;cursor:pointer}
+  .dp-info button:hover{background:#f1f5f9}
+  .dp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+  .dp-card{border:1px solid #e5e7eb;border-top:3px solid var(--c);border-radius:8px;padding:10px 12px;background:#fff;min-width:0}
+  .dp-card .l{font-size:11px;color:#64748b}.dp-card .v{font-size:18px;font-weight:700;color:var(--c);margin-top:2px}.dp-card .s{font-size:11px;color:#64748b;margin-top:2px}
+  .dp-card[data-f]{cursor:pointer;transition:box-shadow .15s,transform .15s}
+  .dp-card[data-f]:hover{box-shadow:0 2px 10px rgba(0,0,0,.12);transform:translateY(-1px)}
+  .dp-card.on{box-shadow:0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 7%,#fff)}
+  .dp-scroll{overflow-x:hidden;margin-bottom:16px;border:1px solid #e5e7eb;border-radius:6px}
+  .dp-scroll table{width:100%;border-collapse:collapse;table-layout:auto}
+  .dp-scroll.wide table{border-collapse:separate;border-spacing:0}
+  #dp-body td{white-space:normal;word-break:break-word}
+  #dp-body .dp-scroll.wide td:nth-child(-n+5){white-space:nowrap}
+  #dp-body th{padding:6px 8px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;white-space:nowrap;text-align:left}
+  #dp-body td{padding:6px 8px;border-bottom:1px solid #e5e7eb}
+  #dp-body .r{text-align:right}
+  .dp-scroll.wide th{position:sticky;top:0;z-index:1;box-shadow:0 1px 0 #cbd5e1}
+  .dp-rh{display:flex;align-items:center;gap:10px;margin:0 0 6px}.dp-rh h4{margin:0}
+  .dp-chip{display:inline-flex;align-items:center;gap:6px;background:#e0ecff;color:#0b4fc4;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600}
+  .dp-chip a{cursor:pointer;font-size:14px;line-height:1;color:#0b4fc4}
+  @media(max-height:760px){#dp-body{overflow:auto}#dp-content{flex:none}#dp-content>.dp-scroll.wide{flex:none;max-height:60vh}}
+  @media(max-width:640px){#dp-body{padding:10px;font-size:11px}.dp-cards{grid-template-columns:repeat(2,1fr);gap:8px}.dp-card{padding:8px 10px}.dp-card .v{font-size:15px}#dp-body th,#dp-body td{padding:5px 6px}.dp-filter label{flex:1 1 45%}.dp-seg{flex:1 1 100%}.dp-seg button{flex:1;padding:0 6px}}`;
+    const st = document.createElement('style');
+    st.id = 'dp-style';
+    st.textContent = css;
+    let cssOk = false;
+    function pastikanCss() { if (!cssOk) { cssOk = true; document.head.appendChild(st); } }
+
+    /* ---------- helper ---------- */
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const fmt = n => (n > 0 ? '+' : n < 0 ? '-' : '') + Math.abs(n).toLocaleString('id-ID');
+    const num = s => {
+      const v = Math.abs(parseFloat(String(s).replace(/[^\d.]/g, '')) || 0);
+      return String(s).includes('-') ? -v : v;
+    };
+    const iso = s => {
+      const m = String(s).match(/(\d{2})-(\d{2})-(\d{4})/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+    };
+    const p2 = n => String(n).padStart(2, '0');
+    const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+    const pal = ['#0d6efd', '#7c3aed', '#d97706', '#0891b2', '#be185d', '#4d7c0f'];
+
+    const RANGES = {
+      hari: () => {
+        const t = ymd(new Date());
+        return [t, t];
+      },
+      minggu: () => {
+        const n = new Date(), dow = (n.getDay() + 6) % 7;
+        const a = new Date(n.getFullYear(), n.getMonth(), n.getDate() - dow);
+        const b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
+        return [ymd(a), ymd(b)];
+      },
+      bulan: () => {
+        const n = new Date(), Y = n.getFullYear(), M = n.getMonth();
+        return [ymd(new Date(Y, M, 1)), ymd(new Date(Y, M + 1, 0))];
+      },
+      tahun: () => {
+        const Y = new Date().getFullYear();
+        return [`${Y}-01-01`, `${Y}-12-31`];
+      }
+    };
+
+    const card = (l, v, c, s, f, act) =>
+      `<div class="dp-card${act === f ? ' on' : ''}" data-f="${esc(f)}" style="--c:${c}"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+    const label = f => f === 'in' ? 'Poin Masuk' : f === 'out' ? 'Poin Keluar' : f.startsWith('j:') ? f.slice(2) : '';
+
+    /* ---------- tampilan isi popup ---------- */
+    let lastHistLen = 0;
+    function view(rows, act, limit) {
+      if (!rows.length) return '<div style="padding:24px;text-align:center;color:#64748b">Tidak ada data pada filter ini.</div>';
+      const s = {};
+      rows.forEach(r => {
+        const k = r[2] || '-';
+        const o = s[k] || (s[k] = { c: 0, i: 0, o: 0 });
+        const n = num(r[4]);
+        o.c++;
+        n >= 0 ? o.i += n : o.o += n;
+      });
+      const keys = Object.keys(s).sort((a, b) => s[b].c - s[a].c);
+      let ti = 0, to = 0;
+      const srows = keys.map(k => {
+        const o = s[k]; ti += o.i; to += o.o;
+        return `<tr><td>${esc(k)}</td><td class="r">${o.c}</td><td class="r" style="color:#15803d">${fmt(o.i)}</td><td class="r" style="color:#b91c1c">${fmt(o.o)}</td><td class="r"><b>${fmt(o.i + o.o)}</b></td></tr>`;
+      }).join('');
+      const net = ti + to;
+      const akhir = num(rows[0][5]); // Poin Akhir dari transaksi terbaru pada data yang tampil
+
+      let hist = rows;
+      if (act === 'in') hist = rows.filter(r => num(r[4]) > 0);
+      else if (act === 'out') hist = rows.filter(r => num(r[4]) < 0);
+      else if (act.startsWith('j:')) hist = rows.filter(r => (r[2] || '-') === act.slice(2));
+      lastHistLen = hist.length;
+      const chip = act === 'all' ? '' : `<span class="dp-chip">${esc(label(act))} · ${hist.length}<a data-clear="1" title="Hapus filter">&times;</a></span>`;
+
+      return `<div class="dp-cards">${card('Total Transaksi', rows.length, '#0d6efd', '', 'all', act)}${card('Poin Masuk', fmt(ti), '#15803d', '', 'in', act)}${card('Poin Keluar', fmt(to), '#b91c1c', '', 'out', act)}<div class="dp-card" style="--c:${akhir < 0 ? '#b91c1c' : '#15803d'}"><div class="l">Poin Akhir</div><div class="v">${akhir.toLocaleString('id-ID')}</div><div class="s">per ${esc(rows[0][0].slice(0, 16))}</div></div></div>` +
+        `<div class="dp-cards" style="margin-bottom:16px">${keys.map((k, i) => card(esc(k), s[k].c + ' transaksi', pal[i % pal.length], 'Net ' + fmt(s[k].i + s[k].o), 'j:' + k, act)).join('')}</div>` +
+        `<h4>Statistik per Jenis</h4><div class="dp-scroll"><table><thead><tr><th>Jenis</th><th class="r">Transaksi</th><th class="r">Poin Masuk</th><th class="r">Poin Keluar</th><th class="r">Net</th></tr></thead><tbody>${srows}<tr style="background:#f8fafc;font-weight:700"><td>Total</td><td class="r">${rows.length}</td><td class="r" style="color:#15803d">${fmt(ti)}</td><td class="r" style="color:#b91c1c">${fmt(to)}</td><td class="r">${fmt(net)}</td></tr></tbody></table></div>` +
+        `<div class="dp-rh"><h4>Riwayat</h4>${chip}</div><div class="dp-scroll wide"><table><thead><tr>${['Dibuat', 'Kode Transaksi', 'Jenis', 'Poin Awal', 'Jumlah', 'Poin Akhir', 'Keterangan', 'Operator'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${hist.slice(0, limit).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}${hist.length > limit ? `<tr><td colspan="8" style="text-align:center;color:#64748b">Menampilkan ${limit} dari ${hist.length} baris — scroll ke bawah untuk menampilkan lebih banyak</td></tr>` : ''}</tbody></table></div>`;
+    }
+
+    /* ---------- buka popup ---------- */
+    /* respons ERZAP "aktifitas_point" berupa JS: $('#new_tr_tabel_point').before('<tr>..'); -> ambil baris tanpa menjalankan ke halaman */
+    function parseRows(js) {
+      const htmls = [];
+      const stub = new Proxy(function () {}, {
+        get: (t, p) => (p === 'before' || p === 'append' || p === 'html') ? (h => { htmls.push(h); return stub; }) : stub,
+        apply: () => stub
+      });
+      try { new Function('$', 'jQuery', js)(stub, stub); } catch (e) { /* abaikan */ }
+      const doc = new DOMParser().parseFromString('<table>' + htmls.join('') + '</table>', 'text/html');
+      return [...doc.querySelectorAll('tr')].filter(r => r.children.length >= 8)
+        .map(r => [...r.children].slice(0, 8).map(c => c.textContent.trim()));
+    }
+    const PAGE_SIZE = 50;
+    const SHOW_STEP = 300; // jumlah baris tabel yang digambar sekaligus (biar ringan untuk data ribuan baris)
+
+    async function openDataPoin(idp) {
+      pastikanCss();
+      document.getElementById('dp-overlay')?.remove();
+      const ov = document.createElement('div');
+      ov.id = 'dp-overlay';
+      ov.innerHTML = '<div id="dp-box"><div id="dp-head"><span>DATA POIN</span><span id="dp-x">&times;</span></div><div id="dp-body">Memuat...</div></div>';
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector('#dp-x').onclick = close;
+      ov.addEventListener('click', e => { if (e.target === ov) close(); });
+      const body = ov.querySelector('#dp-body');
+
+      try {
+        const t = await (await fetch('/pelanggans/' + idp, { credentials: 'include' })).text();
+        const d = new DOMParser().parseFromString(t, 'text/html');
+        let all = [...d.querySelectorAll('#tab_aktifitas_poin tr')].slice(1)
+          .filter(r => r.children.length >= 8)
+          .map(r => [...r.children].slice(0, 8).map(c => c.textContent.trim()));
+        if (!all.length) { body.textContent = 'Belum ada data poin.'; return; }
+
+        // cache per halaman (50 baris/halaman, terbaru di atas) agar bisa melompat ke tanggal tertentu
+        const pages = new Map([[1, all.slice()]]);
+        let endPage = all.length < PAGE_SIZE ? 1 : null;
+        let loading = false, stopAll = false, loadingAll = false;
+        let covTok = 0, covering = false, covNote = '';
+        const dayOf = r => iso(r[0]);
+        const oldestOf = rows => rows.length ? dayOf(rows[rows.length - 1]) : '';
+        const rebuild = () => { all = [...pages.keys()].sort((a, b) => a - b).flatMap(k => pages.get(k)); };
+        const cursor = () => Math.max(...pages.keys()) + 1;
+        const isDone = () => endPage !== null && cursor() > endPage;
+        const ops = () => [...new Set(all.map(r => r[7]).filter(Boolean))].sort();
+        const opts = () => `<option value="">Semua Operator</option>${ops().map(o => `<option>${esc(o)}</option>`).join('')}`;
+
+        body.innerHTML = `<div class="dp-filter"><label>Periode Dari<input type="date" id="dp-from"></label><label>Periode Sampai<input type="date" id="dp-to"></label><label>Operator<select id="dp-op">${opts()}</select></label><div class="dp-seg" id="dp-seg"><button type="button" data-r="hari">Harian</button><button type="button" data-r="minggu">Mingguan</button><button type="button" data-r="bulan">Bulanan</button><button type="button" data-r="tahun">Tahunan</button><button type="button" data-r="semua">Semua</button></div></div><div class="dp-info" id="dp-info"><span id="dp-info-t"></span><button type="button" id="dp-loadall">Muat semua</button></div><div id="dp-content"></div>`;
+
+        const $ = q => body.querySelector(q);
+        let act = 'all';
+        let shown = SHOW_STEP;
+        const mark = r => $('#dp-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+        const covered = f => !!f && all.length > 0 && dayOf(all[all.length - 1]) < f;
+
+        const apply = () => {
+          const f = $('#dp-from').value, to = $('#dp-to').value, o = $('#dp-op').value;
+          const rows = all.filter(r => {
+            const dt = dayOf(r);
+            return (!f || dt >= f) && (!to || dt <= to) && (!o || r[7] === o);
+          });
+          const c = $('#dp-content');
+          const sc = c.querySelector('.dp-scroll.wide');
+          const top = sc ? sc.scrollTop : 0;
+          c.innerHTML = view(rows, act, shown);
+          const sc2 = c.querySelector('.dp-scroll.wide');
+          if (sc2) sc2.scrollTop = top;
+          const status = covering ? ` · ${covNote}...`
+            : isDone() ? ' · semua data termuat'
+            : loading ? ' · memuat data...'
+            : covered(f) ? ' · data periode lengkap'
+            : ' · scroll tabel ke bawah untuk memuat lebih banyak';
+          $('#dp-info-t').textContent = `Menampilkan ${rows.length} dari ${all.length} transaksi termuat${status}`;
+          const btn = $('#dp-loadall');
+          btn.style.display = (isDone() && !covering) ? 'none' : '';
+          btn.textContent = (covering || loadingAll) ? 'Berhenti' : 'Muat semua';
+        };
+
+        const refreshOps = () => { const sel = $('#dp-op'), cur = sel.value; sel.innerHTML = opts(); sel.value = cur; };
+
+        // ambil satu halaman (50 baris) sesuai nomor halaman, sama seperti scroll di tabel poin ERZAP
+        const getPage = async n => {
+          if (pages.has(n)) return pages.get(n);
+          if (endPage !== null && n > endPage) return [];
+          const tok = document.querySelector('meta[name=csrf-token]')?.content || '';
+          const res = await fetch('/pelanggans/aktifitas_point/new', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': tok, 'Accept': 'text/javascript' },
+            body: 'idpelanggan=' + encodeURIComponent(idp) + '&page=' + n
+          });
+          const rows = parseRows(await res.text());
+          if (rows.length) pages.set(n, rows);
+          if (rows.length < PAGE_SIZE) endPage = rows.length ? n : n - 1;
+          rebuild();
+          return rows;
+        };
+
+        const loadMore = async (render = true) => {
+          if (loading || isDone() || covering) return;
+          loading = true;
+          if (render) apply();
+          try { await getPage(cursor()); } catch (e) { endPage = cursor() - 1; }
+          loading = false;
+          refreshOps();
+          if (render) apply();
+        };
+
+        // cari halaman pertama yang memuat data <= tanggal "Sampai" (lompat: exponential + binary search)
+        const findPage = async (t, myTok) => {
+          const le = async n => { const r = await getPage(n); return !r.length || oldestOf(r) <= t; };
+          if (await le(1)) return 1;
+          let lo = 1, hi = 2;
+          while (!(await le(hi))) { if (myTok !== covTok) return null; lo = hi; hi *= 2; }
+          while (lo + 1 < hi) {
+            if (myTok !== covTok) return null;
+            const mid = (lo + hi) >> 1;
+            if (await le(mid)) hi = mid; else lo = mid;
+          }
+          return myTok === covTok ? hi : null;
+        };
+
+        // muat halaman sampai ketemu data tanggal "Dari"
+        const ensureCoverage = async () => {
+          const f = $('#dp-from').value, t = $('#dp-to').value;
+          const myTok = ++covTok;
+          covering = false; covNote = '';
+          if (!f && !t) { apply(); fill(); return; }
+          covering = true; covNote = t ? `melompat ke data ${t.split('-').reverse().join('-')}` : 'memuat data'; apply();
+          let lastRender = Date.now();
+          try {
+            let p = t ? await findPage(t, myTok) : 1;
+            while (p !== null && myTok === covTok) {
+              const size = f ? 4 : 1; // ambil beberapa halaman sekaligus agar lebih cepat
+              const batch = Array.from({ length: size }, (_, i) => p + i);
+              const got = await Promise.all(batch.map(n => getPage(n).catch(() => [])));
+              covNote = `memuat halaman ${p}${size > 1 ? '-' + (p + size - 1) : ''}${f ? ' sampai ' + f.split('-').reverse().join('-') : ''}`;
+              if (Date.now() - lastRender > 1200) { refreshOps(); apply(); lastRender = Date.now(); }
+              const stop = got.some(rows => !rows.length || !f || oldestOf(rows) < f || rows.length < PAGE_SIZE);
+              if (stop) break;
+              p += size;
+            }
+          } catch (e) { /* berhenti */ }
+          if (myTok === covTok) { covering = false; covNote = ''; refreshOps(); apply(); fill(); }
+        };
+
+        // jika tabel belum bisa di-scroll, muat lagi (maks 10 halaman per pemicu)
+        const fill = async () => {
+          const f = $('#dp-from').value;
+          for (let i = 0; i < 10 && !isDone() && !loading && !covering; i++) {
+            const sc = $('#dp-content .dp-scroll.wide');
+            if (sc && sc.scrollHeight > sc.clientHeight + 20) return;
+            if (covered(f)) return;
+            await loadMore();
+          }
+        };
+
+        const preset = r => {
+          if (r === 'semua') { $('#dp-from').value = ''; $('#dp-to').value = ''; }
+          else { const [a, b] = RANGES[r](); $('#dp-from').value = a; $('#dp-to').value = b; }
+          mark(r); act = 'all'; shown = SHOW_STEP; apply(); ensureCoverage();
+        };
+
+        ['#dp-from', '#dp-to'].forEach(q => $(q).addEventListener('input', () => { mark(''); act = 'all'; shown = SHOW_STEP; apply(); ensureCoverage(); }));
+        $('#dp-op').addEventListener('input', () => { act = 'all'; shown = SHOW_STEP; apply(); fill(); });
+        $('#dp-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) preset(b.dataset.r); });
+        $('#dp-content').addEventListener('click', e => {
+          if (e.target.closest('[data-clear]')) { act = 'all'; shown = SHOW_STEP; apply(); return; }
+          const c = e.target.closest('.dp-card[data-f]');
+          if (!c) return;
+          const f = c.dataset.f;
+          act = (act === f || f === 'all') ? 'all' : f;
+          shown = SHOW_STEP;
+          apply();
+        });
+
+        // scroll ke bawah pada tabel Riwayat -> ambil data lagi (kecuali periode sudah lengkap)
+        $('#dp-content').addEventListener('scroll', e => {
+          const t = e.target;
+          if (!(t.classList && t.classList.contains('wide'))) return;
+          if (t.scrollTop + t.clientHeight < t.scrollHeight - 80) return;
+          if (shown < lastHistLen) { shown += SHOW_STEP; apply(); return; } // tampilkan baris yang sudah termuat
+          if (covered($('#dp-from').value)) return;
+          loadMore();
+        }, true);
+
+        // muat semua halaman / berhenti
+        $('#dp-loadall').addEventListener('click', async () => {
+          if (covering) { covTok++; covering = false; apply(); return; }
+          if (loadingAll) { stopAll = true; return; }
+          loadingAll = true; stopAll = false; apply();
+          let n = 0;
+          while (!isDone() && !stopAll) { await loadMore(false); if (++n % 5 === 0) { refreshOps(); apply(); } }
+          loadingAll = false; refreshOps(); apply();
+        });
+
+        preset('bulan'); // default: bulan berjalan
+      } catch (e) {
+        body.textContent = 'Gagal memuat data poin.';
+      }
+    }
+
+    /* ---------- tombol di Kartu Pelanggan ---------- */
+    function pasangTombolDataPoin() {
+      const foot = document.querySelector('.ic-foot');
+      if (!foot || foot.querySelector('.btn-data-poin')) return;
+      const link = foot.querySelector('a');
+      if (!link) return;
+      const idp = link.getAttribute('href').split('/').pop();
+
+      const b = document.createElement('a');
+      b.className = 'btn-data-poin';
+      b.style.cssText = 'display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;background:#0d6efd;color:#fff;font-weight:600;font-size:11px;cursor:pointer;text-decoration:none';
+      b.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>Data Poin';
+
+      const wrap = document.createElement('span');
+      wrap.style.cssText = 'display:inline-flex;align-items:center;gap:10px';
+      foot.append(wrap);
+      wrap.append(b, link); // Data Poin di kiri, Lihat detail di kanan
+
+      b.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDataPoin(idp);
+      });
+    }
+    return pasangTombolDataPoin;
+  })();
+
+  // Pasang fitur sesuai akses. Nama kasir bisa dimuat belakangan: selama belum terbaca (null) dicoba lagi (maks. 30 detik).
+  let tunggu = null, t0 = Date.now();
+  function jalankan() {
+    const kartu = cekAkses('profilKartu'), poin = cekAkses('dataPoin');
+    if (kartu === true) { try { addButtons(document); } catch (e) { console.error('[pelanggan.js] kartu profil:', e); } }
+    if (poin === true) { try { pasangTombolDataPoin(); } catch (e) { console.error('[pelanggan.js] data poin:', e); } }
+    if ((kartu === null || poin === null) && !tunggu && Date.now() - t0 < 30000) {
+      tunggu = setTimeout(() => { tunggu = null; jalankan(); }, 300);
+    }
+  }
+
+  jalankan();
   formatAngka(document);
   formatPoinAwal();
   formatFilter();
@@ -300,6 +730,6 @@
   let timer = null;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => { addButtons(document); formatAngka(document); formatPoinAwal(); formatFilter(); }, 100);
+    timer = setTimeout(() => { jalankan(); formatAngka(document); formatPoinAwal(); formatFilter(); }, 100);
   }).observe(document.body, { childList: true, subtree: true });
 })();
