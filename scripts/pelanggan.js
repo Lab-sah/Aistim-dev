@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.7.0
+// @version      2.8.0
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto. Kartu punya tombol Data Poin (popup riwayat poin, filter periode/operator, statistik per jenis). Pemisah ribuan di tabel dan filter. Akses lewat AKSES_JSON.
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -614,39 +614,27 @@
           if (render) apply();
         };
 
-        // cari halaman pertama yang memuat data <= tanggal "Sampai" (lompat: exponential + binary search)
-        const findPage = async (t, myTok) => {
-          const le = async n => { const r = await getPage(n); return !r.length || oldestOf(r) <= t; };
-          if (await le(1)) return 1;
-          let lo = 1, hi = 2;
-          while (!(await le(hi))) { if (myTok !== covTok) return null; lo = hi; hi *= 2; }
-          while (lo + 1 < hi) {
-            if (myTok !== covTok) return null;
-            const mid = (lo + hi) >> 1;
-            if (await le(mid)) hi = mid; else lo = mid;
-          }
-          return myTok === covTok ? hi : null;
-        };
-
-        // muat halaman sampai ketemu data tanggal "Dari"
+        // muat halaman BERURUTAN (1-50, jeda 4 detik, 51-100, jeda 4 detik, dst.) sampai data periode tercakup:
+        // data tanggal "Dari" bila diisi, selain itu data tanggal "Sampai". Tidak ada lompat halaman.
         const ensureCoverage = async () => {
           const f = $('#dp-from').value, t = $('#dp-to').value;
           const myTok = ++covTok;
           covering = false; covNote = '';
           if (!f && !t) { apply(); fill(); return; }
-          covering = true; covNote = t ? `melompat ke data ${t.split('-').reverse().join('-')}` : 'memuat data'; apply();
-          let lastRender = Date.now();
+          const tercakup = () => {
+            if (!all.length) return false;
+            const tertua = dayOf(all[all.length - 1]);
+            return f ? tertua < f : tertua <= t;
+          };
+          covering = true; covNote = 'memuat data'; apply();
           try {
-            let p = t ? await findPage(t, myTok) : 1;
-            while (p !== null && myTok === covTok) {
-              const size = f ? 4 : 1; // ambil beberapa halaman sekaligus agar lebih cepat
-              const batch = Array.from({ length: size }, (_, i) => p + i);
-              const got = await Promise.all(batch.map(n => getPage(n).catch(() => [])));
-              covNote = `memuat halaman ${p}${size > 1 ? '-' + (p + size - 1) : ''}${f ? ' sampai ' + f.split('-').reverse().join('-') : ''}`;
-              if (Date.now() - lastRender > 1200) { refreshOps(); apply(); lastRender = Date.now(); }
-              const stop = got.some(rows => !rows.length || !f || oldestOf(rows) < f || rows.length < PAGE_SIZE);
-              if (stop) break;
-              p += size;
+            while (myTok === covTok && !isDone() && !tercakup()) {
+              const p = cursor();
+              covNote = `memuat halaman ${p} (baris ${(p - 1) * PAGE_SIZE + 1}-${p * PAGE_SIZE})`;
+              apply();
+              const rows = await getPage(p).catch(() => []);
+              refreshOps();
+              if (!rows.length || rows.length < PAGE_SIZE) break;
             }
           } catch (e) { /* berhenti */ }
           if (myTok === covTok) { covering = false; covNote = ''; refreshOps(); apply(); fill(); }
