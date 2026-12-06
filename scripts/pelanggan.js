@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.6.0
+// @version      2.7.0
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto. Kartu punya tombol Data Poin (popup riwayat poin, filter periode/operator, statistik per jenis). Pemisah ribuan di tabel dan filter. Akses lewat AKSES_JSON.
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -495,6 +495,20 @@
     const PAGE_SIZE = 50;
     const SHOW_STEP = 300; // jumlah baris tabel yang digambar sekaligus (biar ringan untuk data ribuan baris)
 
+    // Jeda antar permintaan ke server: tiap fetch data poin berjarak minimal JEDA_MS dari fetch sebelumnya
+    // (permintaan paralel tetap diantre satu per satu).
+    const JEDA_MS = 4000;
+    let antriJeda = Promise.resolve(), fetchTerakhir = 0;
+    function tungguJeda() {
+      const p = antriJeda.then(async () => {
+        const w = fetchTerakhir + JEDA_MS - Date.now();
+        if (w > 0) await new Promise(r => setTimeout(r, w));
+        fetchTerakhir = Date.now();
+      });
+      antriJeda = p.catch(() => {});
+      return p;
+    }
+
     async function openDataPoin(idp) {
       pastikanCss();
       document.getElementById('dp-overlay')?.remove();
@@ -502,12 +516,20 @@
       ov.id = 'dp-overlay';
       ov.innerHTML = '<div id="dp-box"><div id="dp-head"><span>DATA POIN</span><span id="dp-x">&times;</span></div><div id="dp-body">Memuat...</div></div>';
       document.body.appendChild(ov);
-      const close = () => ov.remove();
+      let ditutup = false;
+      const close = () => { ditutup = true; ov.remove(); };
       ov.querySelector('#dp-x').onclick = close;
       ov.addEventListener('click', e => { if (e.target === ov) close(); });
       const body = ov.querySelector('#dp-body');
 
+      // Data tidak langsung dimuat: tunggu tombol Scan diklik
+      body.innerHTML = '<div style="padding:28px 12px;text-align:center"><p style="margin:0 0 12px;color:#475569">Klik <b>Scan</b> untuk memuat riwayat poin pelanggan ini.</p><button type="button" id="dp-scan" style="height:34px;padding:0 22px;border:0;border-radius:6px;background:#0d6efd;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Scan</button></div>';
+      body.querySelector('#dp-scan').addEventListener('click', () => { body.textContent = 'Memuat...'; muat(); });
+
+      async function muat() {
       try {
+        await tungguJeda();
+        if (ditutup) return;
         const t = await (await fetch('/pelanggans/' + idp, { credentials: 'include' })).text();
         const d = new DOMParser().parseFromString(t, 'text/html');
         let all = [...d.querySelectorAll('#tab_aktifitas_poin tr')].slice(1)
@@ -565,6 +587,9 @@
         const getPage = async n => {
           if (pages.has(n)) return pages.get(n);
           if (endPage !== null && n > endPage) return [];
+          await tungguJeda();
+          if (ditutup) return pages.get(n) || [];
+          if (pages.has(n)) return pages.get(n);
           const tok = document.querySelector('meta[name=csrf-token]')?.content || '';
           const res = await fetch('/pelanggans/aktifitas_point/new', {
             method: 'POST',
@@ -680,6 +705,7 @@
         preset('bulan'); // default: bulan berjalan
       } catch (e) {
         body.textContent = 'Gagal memuat data poin.';
+      }
       }
     }
 
