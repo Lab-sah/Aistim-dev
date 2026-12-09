@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.27.7
-// @description  Home: kartu Penerimaan Piutang Servis (Dana Masuk, Pembayaran Piutang Usaha, hari ini), Penerimaan Piutang Penjualan, Pembayaran Hutang, Pendapatan Lain-Lain; tombol menu tambahan.
+// @version      1.28.0
+// @description  Home: kartu Penerimaan Piutang Servis (Dana Masuk, Pembayaran Piutang Usaha, hari ini), Penerimaan Piutang Penjualan, Pembayaran Hutang, Pendapatan Lain-Lain; tombol menu tambahan (termasuk baris Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas).
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
 // @grant        none
@@ -762,10 +762,18 @@
         { after: 'Penjualan',    icon: 'fa-check-square-o', text: 'Proses Pesanan',    href: '/pesanan_penjualans/index_proses_pesanan_start/new' },
         { after: 'POS',          icon: 'fa-wrench',         text: 'Smart Repair',      href: '/servis_elektroniks/new' },
         { after: 'Laba Rugi',    icon: 'fa-balance-scale',  text: 'Neraca',            href: '/laporans/neraca/new' },
-        { after: 'Hitung Kas',   icon: 'fa-exchange',       text: 'Transfer Kas/Bank', href: '/jurnals/form_transfer_kas_bank/new' }
+        { after: 'Hitung Kas',   icon: 'fa-exchange',       text: 'Transfer Kas/Bank', href: '/jurnals/form_transfer_kas_bank/new' },
+        // Baris ke-3 (di bawah baris Lihat stok dst.), urutan kolom 1..6
+        { after: 'Lihat stok',        icon: 'fa-truck',          text: 'Kirim Barang',    href: '/pemindahan_barangs/new' },
+        { after: 'Data PO',           icon: 'fa-money',          text: 'Data Hutang',     href: '/main/index_hutang/new' },
+        { after: 'Proses Pesanan',    icon: 'fa-credit-card',    text: 'Data Piutang',    href: '/main/index_piutang/new' },
+        { after: 'Smart Repair',      icon: 'fa-university',     text: 'Lihat Saldo',     href: '/jurnals/perkiraan_saldo/new' },
+        { after: 'Neraca',            icon: 'fa-plus-circle',    text: 'Beban Baru',      href: '/jurnals/transaksi_beban/new' },
+        { after: 'Transfer Kas/Bank', icon: 'fa-exchange',       text: 'Transaksi Kas',   href: '/jurnals/index_transaksi_kas/new' }
       ];
       const ALL_TILES = ['Produk', 'Pembelian', 'Penjualan', 'POS', 'Laba Rugi', 'Hitung Kas',
-        'Lihat stok', 'Data PO', 'Proses Pesanan', 'Smart Repair', 'Neraca', 'Transfer Kas/Bank'];
+        'Lihat stok', 'Data PO', 'Proses Pesanan', 'Smart Repair', 'Neraca', 'Transfer Kas/Bank',
+        'Kirim Barang', 'Data Hutang', 'Data Piutang', 'Lihat Saldo', 'Beban Baru', 'Transaksi Kas'];
       const findLink = (text) =>
         [...document.querySelectorAll('a')].find(a => a.querySelector('span')?.textContent.trim() === text);
       function addButtons() {
