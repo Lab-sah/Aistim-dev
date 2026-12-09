@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Saldo
 // @namespace    partdistro.erzap
-// @version      1.2.0
+// @version      1.2.1
 // @description  Panel Audit Saldo di halaman Lihat Saldo: pilih akun, tahun, rentang bulan (dari - sampai) dan banyak outlet, lalu lihat Beranda ringkasan + satu tab per outlet
 // @match        https://*.erzap.com/jurnals/perkiraan_saldo*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -30,16 +30,32 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Baca angka format Indonesia (1.234.567,89) maupun Inggris (1,234,567.89); (123) = minus.
   function parseNum(s) {
     var str = String(s == null ? "" : s).trim();
-    var n = parseFloat(str.replace(/[^0-9.\-]/g, ""));
+    var neg = /\(/.test(str) || /^\s*-/.test(str);
+    var d = str.replace(/[^0-9.,]/g, "");
+    if (!d) return 0;
+    var iDot = d.lastIndexOf("."), iCom = d.lastIndexOf(",");
+    var sep = "";
+    if (iDot !== -1 && iCom !== -1) {
+      sep = iDot > iCom ? "." : ",";
+    } else if (iCom !== -1) {
+      sep = (d.split(",").length === 2 && /,\d{1,2}$/.test(d)) ? "," : "";
+    } else if (iDot !== -1) {
+      sep = (d.split(".").length === 2 && /\.\d{1,2}$/.test(d)) ? "." : "";
+    }
+    var intPart = sep ? d.slice(0, d.lastIndexOf(sep)) : d;
+    var frac = sep ? d.slice(d.lastIndexOf(sep) + 1) : "";
+    var n = parseFloat(intPart.replace(/[.,]/g, "") + (frac ? "." + frac : ""));
     if (isNaN(n)) return 0;
-    return (/\(/.test(str) && n > 0) ? -n : n;
+    return neg && n > 0 ? -n : n;
   }
 
+  // Tampil format Indonesia tanpa "Rp": 60.218.308,15 (minus di depan angka)
   function fmt(n) {
-    if (Math.abs(n) < 0.005) return "Rp 0.00";
-    var t = "Rp " + Math.abs(n).toLocaleString("en-US", {
+    if (Math.abs(n) < 0.005) return "0,00";
+    var t = Math.abs(n).toLocaleString("id-ID", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
