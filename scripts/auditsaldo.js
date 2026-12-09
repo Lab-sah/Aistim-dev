@@ -881,8 +881,7 @@
     "public": [],
     "private": ["auditSaldo"],
     "role": {
-      "pusat": { "nama": ["SURYO", "SENTOT"], "fitur": ["*"] },
-      "kasir": { "nama": ["BUDI"], "fitur": ["auditSaldo"] }
+      "pusat": { "nama": ["SURYO", "SENTOT"], "fitur": ["*"] }
     }
   }`;
 
