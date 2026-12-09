@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Saldo
 // @namespace    partdistro.erzap
-// @version      1.2.0
+// @version      1.3.0
 // @description  Panel Audit Saldo di halaman Lihat Saldo: pilih akun, tahun, rentang bulan (dari - sampai) dan banyak outlet, lalu lihat Beranda ringkasan + satu tab per outlet
 // @match        https://*.erzap.com/jurnals/perkiraan_saldo*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -219,20 +219,22 @@
     ".as .bsum{padding:14px 16px 6px;font-size:16px;font-weight:700;color:#1d3b53;}" +
     ".as .bsub{padding:0 16px 12px;font-size:12px;color:#7f8c99;}" +
     ".as .bcard{border:1px solid #e3eaf1;border-radius:8px;padding:12px 14px;margin:0 16px 12px;background:#fff;}" +
-    ".as .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-size:13px;font-weight:700;color:#1d3b53;}" +
+    ".as .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;padding-bottom:10px;border-bottom:2px solid #d5dfe8;font-size:13px;font-weight:700;color:#1d3b53;}" +
     ".as .btotal{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;color:#1e8449;}" +
     ".as .btotal.neg{color:#c0392b;}" +
-    ".as .brow{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 230px;gap:10px;align-items:center;padding:4px 0;font-size:12px;}" +
+    ".as .brow{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 230px;gap:10px;align-items:center;padding:7px 0;font-size:12px;border-bottom:1px solid #eef2f6;}" +
+    ".as .bcard .brow:last-of-type{border-bottom:0;}" +
     ".as .bname{color:#4a5a68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}" +
     ".as .btrack{background:#f0f4f8;border-radius:3px;height:10px;overflow:hidden;}" +
     ".as .bfill{height:100%;border-radius:3px;}" +
     ".as .bval{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;color:#1e8449;}" +
     ".as .bval.neg{color:#c0392b;}" +
-    ".as .bpct{display:inline-block;min-width:58px;margin-left:8px;font-size:11px;color:inherit;opacity:.85;}" +
+    ".as .bpct{display:inline-block;width:68px;min-width:68px;margin-left:8px;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:400;color:inherit;opacity:.85;}" +
     ".as .bwarn{margin:0 16px 12px;padding:10px 14px;border:1px solid #f1b0a8;background:#fdf1ef;border-radius:8px;color:#8e2a20;font-size:13px;}" +
-    ".as .bwarn-h{font-weight:700;margin-bottom:6px;}" +
+    ".as .bwarn-h{font-weight:700;margin-bottom:6px;padding-bottom:8px;border-bottom:2px solid #f1b0a8;}" +
     ".as .bwarn-l{max-height:180px;overflow-y:auto;}" +
-    ".as .bwarn-r{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:12px;}" +
+    ".as .bwarn-r{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:12px;border-bottom:1px solid #f1c9c3;}" +
+    ".as .bwarn-r:last-child{border-bottom:0;}" +
     ".as .bwarn-r span:last-child{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;}" +
     ".as .bdetails{margin-top:10px;font-size:12px;}" +
     ".as .bdetails summary{cursor:pointer;color:#1d5f8a;font-weight:600;padding:4px 0;}" +
@@ -332,7 +334,10 @@
         failed.map(function (f) { return "<div class='bwarn-r'><span>" + esc(f.nama) + "</span></div>"; }).join("") + "</div>";
     }
     if (neg.length) {
-      html += "<div class='bwarn'><div class='bwarn-h'>⚠ Saldo negatif: " + neg.length + " akun-bulan (" + esc(periode) + ")</div><div class='bwarn-l'>" +
+      // Total jumlah saldo negatif; baris "TOTAL OUTLET" tidak dijumlah agar tidak dihitung ganda.
+      var negSum = neg.reduce(function (a, x) { return x.akun === "TOTAL OUTLET" ? a : a + x.v; }, 0);
+      html += "<div class='bwarn'><div class='bwarn-h' style='display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;'><span>⚠ Saldo negatif: " + neg.length + " akun-bulan (" + esc(periode) + ")</span>" +
+        "<span style='font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;'>Total: " + esc(fmt(negSum)) + "</span></div><div class='bwarn-l'>" +
         neg.map(function (x) {
           return "<div class='bwarn-r'><span>" + esc(x.nama) + " · " + esc(x.akun) + " · " + esc(x.bln) + "</span><span>" + esc(fmt(x.v)) + "</span></div>";
         }).join("") + "</div></div>";
@@ -349,7 +354,7 @@
       var chgTotal = chg.reduce(function (a, x) { return a + x.d; }, 0);
       var chgBase = chg.reduce(function (a, x) { return a + x.b; }, 0);
       var maxD = Math.max.apply(null, chg.map(function (x) { return Math.abs(x.d); })) || 1;
-      html += "<div class='bcard'><div class='bhead'><span>PERUBAHAN DARI " + esc(BULAN[baseNo - 1].toUpperCase()) + (range.from < m ? " KE " + esc(bln.toUpperCase()) : "") + "</span><span class='btotal" + (chgTotal < 0 ? " neg" : "") + "'>" + esc(fmt(chgTotal)) + " <small class='bpct'>" + esc(chgPct(chgTotal, chgBase) || "") + "</small></span></div>" +
+      html += "<div class='bcard'><div class='bhead'><span>PERUBAHAN DARI " + esc(BULAN[baseNo - 1].toUpperCase()) + (range.from < m ? " KE " + esc(bln.toUpperCase()) : "") + "</span><span class='btotal" + (chgTotal < 0 ? " neg" : "") + "'>" + esc(fmt(chgTotal)) + "<span class='bpct'>" + esc(chgPct(chgTotal, chgBase) || "–") + "</span></span></div>" +
         chg.map(function (x) { return bar(x.nama, x.d, maxD, x.b); }).join("") + "</div>";
     }
     return html + "</div>";
