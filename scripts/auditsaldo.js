@@ -861,34 +861,50 @@
   }
 
   // ====== HAK AKSES (JSON) ======
-  // private = hanya nama di daftar. Hanya tampilan, bukan pengamanan (server tetap memeriksa).
+  // public  = semua user. private = hanya role yang punya fitur itu ("*" = semua fitur).
+  // Fitur private: auditSaldo (panel Audit Saldo). Hanya tampilan, bukan pengamanan (server tetap memeriksa).
   // Nama dicocokkan sebagai potongan teks (huruf kecil) dengan #info_kasir.
-  var AKSES_JSON = '{"private":["auditSaldo"],"role":{"pemilik":{"nama":["SENTOT","SURYO"],"fitur":["auditSaldo"]}}}';
+  var AKSES_JSON = `{
+    "public": [],
+    "private": ["auditSaldo"],
+    "role": {
+      "pemilik": {
+        "nama": ["SENTOT", "SURYO"],
+        "fitur": ["auditSaldo"]
+      }
+    }
+  }`;
 
   function bacaAkses() {
     try {
       var a = JSON.parse(AKSES_JSON) || {};
       var role = a.role && typeof a.role === "object" ? a.role : {};
-      return Object.keys(role).map(function (k) {
-        var r = role[k] || {};
-        return {
-          nama: Array.isArray(r.nama) ? r.nama.map(String) : [],
-          fitur: Array.isArray(r.fitur) ? r.fitur.map(String) : []
-        };
-      });
+      return {
+        pub: Array.isArray(a.public) ? a.public.map(String) : [],
+        role: Object.keys(role).map(function (k) {
+          var r = role[k] || {};
+          return {
+            nama: Array.isArray(r.nama) ? r.nama.map(String) : [],
+            fitur: Array.isArray(r.fitur) ? r.fitur.map(String) : []
+          };
+        })
+      };
     } catch (err) {
       console.error("[auditsaldo.js] AKSES_JSON tidak valid -> akses ditutup:", err.message);
-      return [];
+      return { pub: [], role: [] };
     }
   }
 
   // true = boleh, false = tidak boleh, null = nama user belum terbaca
   function cekAkses(fitur) {
+    var ak = bacaAkses();
+    if (ak.pub.indexOf(fitur) !== -1) return true;
     var el = document.getElementById("info_kasir");
     var nama = el ? (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase() : "";
     if (!nama) return null;
-    return bacaAkses().some(function (r) {
-      return r.fitur.indexOf(fitur) !== -1 && r.nama.some(function (u) { return nama.indexOf(u.toLowerCase()) !== -1; });
+    return ak.role.some(function (r) {
+      var punya = r.fitur.indexOf("*") !== -1 || r.fitur.indexOf(fitur) !== -1;
+      return punya && r.nama.some(function (u) { return nama.indexOf(u.toLowerCase()) !== -1; });
     });
   }
 
