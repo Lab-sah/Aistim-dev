@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.28.0
+// @version      1.28.1
 // @description  Home: kartu Penerimaan Piutang Servis (Dana Masuk, Pembayaran Piutang Usaha, hari ini), Penerimaan Piutang Penjualan, Pembayaran Hutang, Pendapatan Lain-Lain; tombol menu tambahan (termasuk baris Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas).
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -17,7 +17,7 @@
     if (location.pathname !== '/') return;
     if (window.__aistimHome) return;
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.27.4 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.28.1 aktif di ' + location.pathname);
 
     const DANA_MASUK_URL = '/main/table_data_transaksi_hari_ini/new?layout=simple&target=2';
     const MAKS_TUNGGU_MS = 20 * 1000;
@@ -810,10 +810,18 @@
           a.querySelector('i').style.fontSize = '25px';
         });
       }
+      const idTombol = (item) => 'erzap-btn-' + item.text.toLowerCase().replace(/[^a-z]+/g, '-');
+      const adaYangKurang = () => !!findLink('Produk') && EXTRA.some(item => !document.getElementById(idTombol(item)));
       function run() { addButtons(); normalizeTiles(); }
       run();
+      // Dashboard bisa dirender terlambat / dirender ulang: pasang ulang tombol yang hilang (debounce 400 ms)
+      let tunda = null;
+      new MutationObserver(() => {
+        if (tunda) return;
+        tunda = setTimeout(() => { tunda = null; if (adaYangKurang()) run(); }, 400);
+      }).observe(document.body, { childList: true, subtree: true });
       document.addEventListener('click', () => {
-        setTimeout(() => { if (!document.getElementById('erzap-btn-lihat-stok')) run(); }, 300);
+        setTimeout(() => { if (adaYangKurang()) run(); }, 300);
       }, true);
     }
 })();
