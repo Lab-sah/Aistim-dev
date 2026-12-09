@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Saldo
 // @namespace    partdistro.erzap
-// @version      1.4.2
+// @version      1.4.3
 // @description  Panel Audit Saldo di halaman Lihat Saldo: pilih akun, tahun, rentang bulan (dari - sampai) dan banyak outlet, lalu lihat Beranda ringkasan + satu tab per outlet
 // @match        https://*.erzap.com/jurnals/perkiraan_saldo*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -882,7 +882,7 @@
     "private": ["auditSaldo"],
     "role": {
       "pusat": {
-        "nama": ["SURYO", "SENTOT", "MANAJEMEN", "MANAJEMENT", "WIWIT", "ISA", "SILVI", "CEO TIMORITEL", "OWNER"],
+        "nama": ["SURYO", "SENTOT", "MANAJEMEN PUSAT", "WIWIT", "ISA", "SILVI", "CEO TIMORITEL", "OWNER"],
         "fitur": ["*"]
       }
     }
