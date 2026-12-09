@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Saldo
 // @namespace    partdistro.erzap
-// @version      1.3.0
+// @version      1.4.0
 // @description  Panel Audit Saldo di halaman Lihat Saldo: pilih akun, tahun, rentang bulan (dari - sampai) dan banyak outlet, lalu lihat Beranda ringkasan + satu tab per outlet
 // @match        https://*.erzap.com/jurnals/perkiraan_saldo*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -176,6 +176,10 @@
     ".as table.lr td.num .mom.up{color:#1e8449;}" +
     ".as table.lr td.num .mom.dn{color:#c0392b;}" +
     ".as table.lr td.num.neg,.as table.lr td.neg{color:#c0392b;}" +
+    ".as table.lr th.tc,.as table.lr td.tc{position:sticky;right:0;z-index:2;background:#f3f8fc;font-weight:700;box-shadow:-2px 0 0 #dde4ea;}" +
+    ".as table.lr thead th.tc{top:0;z-index:5;background:#eef3f8;}" +
+    ".as table.lr tbody tr.key td.tc{bottom:0;z-index:4;background:#e3f0fa;}" +
+    ".as table.lr tbody tr:hover td.tc{background:#e9f2f9;}" +
     ".as table.lr .sk{position:sticky;left:0;z-index:2;background:#fff;box-shadow:2px 0 0 #dde4ea;width:210px;min-width:210px;max-width:210px;white-space:normal;word-break:break-word;line-height:1.35;}" +
     ".as table.lr thead th.sk{position:sticky;top:0;left:0;z-index:5;background:#eef3f8;}" +
     ".as table.lr td.cc{background:#fff;font-weight:400;}" +
@@ -448,18 +452,22 @@
       mons.map(function (mo) {
         return "<th class='num" + cc(mo) + "'>" + esc(BULAN[mo.no - 1] || mo.bulan) + "</th>";
       }).join("") +
-      "</tr></thead>";
+      "<th class='num tc'>Total</th></tr></thead>";
 
+    function tcell(v) {
+      return "<td class='num tc" + (v < -0.005 ? " neg" : "") + "'>" + (Math.abs(v) < 0.005 ? "-" : esc(fmt(v))) + "</td>";
+    }
     var tbody = "<tbody>" + keep.map(function (i) {
+      var sum = mons.reduce(function (a, mo) { return a + mo.vals[i]; }, 0);
       return "<tr><td class='sk' title='" + esc(d.accN[i]) + "'>" + esc(d.accN[i]) + "</td>" +
         mons.map(function (mo) { return nc(mo.vals[i], mo, cc(mo), false, i); }).join("") +
-        "</tr>";
+        tcell(sum) + "</tr>";
     }).join("");
 
     if (showTot) {
       tbody += "<tr class='key'><td class='sk'>Total</td>" +
         mons.map(function (mo) { return nc(mo.total, mo, cc(mo), true); }).join("") +
-        "</tr>";
+        tcell(mons.reduce(function (a, mo) { return a + mo.total; }, 0)) + "</tr>";
     }
     tbody += "</tbody>";
 
