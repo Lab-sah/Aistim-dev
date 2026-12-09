@@ -55,3 +55,4 @@ Setiap audit repo ini disimpan di folder ini, supaya bisa dijadikan acuan audit 
 - [2026-11-29-searchable-select.md](2026-11-29-searchable-select.md): audit skrip `scripts/searchable_select.js` 1.0.0 (combobox pengganti `<select>`, hak akses, ketergantungan `.trk5-pop`).
 - [2026-11-29-searchable-select-tindak-lanjut.md](2026-11-29-searchable-select-tindak-lanjut.md): status temuan audit searchable-select setelah perbaikan (1.0.1), dengan uji ulang `fixtures/2026-11-29-searchable-select.js`.
 - [2026-11-29-combobox.md](2026-11-29-combobox.md): audit combobox di `popup/popup.js`, `erzap_kelola_servis.js`, `rakstok.js`, dan `auditlaporan.js` (keyboard, fokus, siklus hidup, aksesibilitas), dengan uji `fixtures/2026-11-29-combobox.js`.
+- [2026-12-07-semua.md](2026-12-07-semua.md): audit semua skrip di `scripts/` pada commit 8f7865e (konsistensi indeks, build Store, `innerHTML`, `new Function` di Data Poin), tanpa fixture.
