@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Saldo
 // @namespace    partdistro.erzap
-// @version      1.4.1
+// @version      1.4.2
 // @description  Panel Audit Saldo di halaman Lihat Saldo: pilih akun, tahun, rentang bulan (dari - sampai) dan banyak outlet, lalu lihat Beranda ringkasan + satu tab per outlet
 // @match        https://*.erzap.com/jurnals/perkiraan_saldo*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -876,12 +876,15 @@
   // ====== HAK AKSES (JSON) ======
   // public  = semua user. private = hanya role yang punya fitur itu ("*" = semua fitur).
   // Fitur private: auditSaldo (panel Audit Saldo). Hanya tampilan, bukan pengamanan (server tetap memeriksa).
-  // Nama dicocokkan sebagai potongan teks (huruf kecil) dengan #info_kasir.
+  // Nama dicocokkan dengan #info_kasir sebagai kata utuh (tanpa membedakan huruf besar/kecil).
   var AKSES_JSON = `{
     "public": [],
     "private": ["auditSaldo"],
     "role": {
-      "pusat": { "nama": ["SURYO", "SENTOT"], "fitur": ["*"] }
+      "pusat": {
+        "nama": ["SURYO", "SENTOT", "MANAJEMEN", "MANAJEMENT", "WIWIT", "ISA", "SILVI", "CEO TIMORITEL", "OWNER"],
+        "fitur": ["*"]
+      }
     }
   }`;
 
@@ -905,16 +908,21 @@
     }
   }
 
+  // Pencocokan kata utuh: "ISA" cocok dengan "ISA RAHMA", tidak dengan "LISA" atau "ISAAC".
+  function kata(s) {
+    return " " + String(s == null ? "" : s).replace(/[^0-9a-z]+/gi, " ").trim().toLowerCase() + " ";
+  }
+
   // true = boleh, false = tidak boleh, null = nama user belum terbaca
   function cekAkses(fitur) {
     var ak = bacaAkses();
     if (ak.pub.indexOf(fitur) !== -1) return true;
     var el = document.getElementById("info_kasir");
-    var nama = el ? (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase() : "";
-    if (!nama) return null;
+    var nama = el ? kata(el.textContent) : "";
+    if (!nama.trim()) return null;
     return ak.role.some(function (r) {
       var punya = r.fitur.indexOf("*") !== -1 || r.fitur.indexOf(fitur) !== -1;
-      return punya && r.nama.some(function (u) { return nama.indexOf(u.toLowerCase()) !== -1; });
+      return punya && r.nama.some(function (u) { u = kata(u); return u.trim() !== "" && nama.indexOf(u) !== -1; });
     });
   }
 
