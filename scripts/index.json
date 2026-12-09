@@ -53,7 +53,8 @@
     "pembatalan.js",
     "transpembelian.js",
     "produks.js",
-    "uppercase.js"
+    "uppercase.js",
+    "auditsaldo.js"
   ],
   "hapus": [
     "pemindahan.js",
