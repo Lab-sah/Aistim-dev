@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         ERZAP - Laba Rugi Ringkasan (Lipat, Persen, Pajak, Flow)
+// @name         ERZAP Laba Rugi - Ringkasan Lipat + Persen + Pajak
 // @namespace    partdistro.erzap
-// @version      1.5.1
+// @version      1.5.2
 // @description  Di Laporan Laba Rugi: kartu Ringkasan bisa dilipat (seperti HPP), persentase terhadap Penjualan di bawah angka, persen per cabang di semua kartu (nilai cabang / total penjualan, jumlahnya sama dengan persen di judul kartu), kartu PAJAK (PPh) (Sebelum - Setelah Pajak) di paling bawah, dan nominal di tabel Rincian berwarna hijau (berkurung = merah), dan 2 tab di Beranda: Ringkasan dan Flow (diagram Sankey Penjualan sampai Laba Bersih).
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
