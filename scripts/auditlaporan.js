@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Audit Akun & Audit Neraca - ERZAP
 // @namespace    erzap-audit
-// @version      1.2.0
+// @version      1.3.0
 // @description  Panel Audit Akun (Laba Rugi) dan Audit Neraca di bawah panel Pencarian ERZAP, khusus SENTOT dan SURYO
 // @author       Pak mon
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi/new*
@@ -112,13 +112,13 @@
 
   var NR_GROUPS = [
     { title: "TOTAL HARTA", key: "Total Harta", group: "HARTA", collapsible: true },
-    { title: "Harta Lancar", key: "Total Harta Lancar", group: "Harta Lancar" },
-    { title: "Harta Tetap", key: "Total Harta Tetap", group: "Harta Tetap" },
-    { title: "Harta Lainnya", key: "Total Harta Lainnya", group: "Harta Lainnya" },
-    { title: "TOTAL KEWAJIBAN", key: "Total Kewajiban", group: "Kewajiban" },
-    { title: "TOTAL MODAL", key: "Total Modal", group: "Modal" },
-    { title: "TOTAL KEWAJIBAN DAN MODAL", key: "Total Kewajiban dan Modal", group: "KEWAJIBAN DAN MODAL" },
-    { title: "SELISIH (HARTA - KEWAJIBAN DAN MODAL)", key: "_selisih",
+    { title: "HARTA LANCAR", key: "Total Harta Lancar", group: "Harta Lancar", collapsible: true },
+    { title: "HARTA TETAP", key: "Total Harta Tetap", group: "Harta Tetap", collapsible: true },
+    { title: "HARTA LAINNYA", key: "Total Harta Lainnya", group: "Harta Lainnya", collapsible: true },
+    { title: "TOTAL KEWAJIBAN", key: "Total Kewajiban", group: "Kewajiban", collapsible: true },
+    { title: "TOTAL MODAL", key: "Total Modal", group: "Modal", collapsible: true },
+    { title: "TOTAL KEWAJIBAN DAN MODAL", key: "Total Kewajiban dan Modal", group: "KEWAJIBAN DAN MODAL", collapsible: true },
+    { title: "SELISIH (HARTA - KEWAJIBAN DAN MODAL)", key: "_selisih", collapsible: true,
       calc: function (valueOf, i) {
         var h = valueOf(i, "Total Harta"), k = valueOf(i, "Total Kewajiban dan Modal");
         if (h === undefined || k === undefined) return undefined;
@@ -604,6 +604,60 @@
     return out;
   }
 
+  // ---- Grafik Supply-Demand (zona ala analisis teknikal saham) ----
+  // Zona Supply = area di sekitar puncak (pivot high) tempat nilai sebelumnya berbalik turun.
+  // Zona Demand = area di sekitar lembah (pivot low) tempat nilai sebelumnya berbalik naik.
+  function sdChart(labels, vals) {
+    var n = vals.length;
+    if (n < 4) return { html: "<div style='padding:14px 16px;color:#7f8c99;font-size:13px;'>Perlu minimal 4 bulan data. Pilih Tipe Rekap Month to Month dan rentang Dari Bulan - Sampai Bulan yang lebih panjang.</div>", status: "" };
+    var hi = [], lo = [];
+    for (var i = 1; i < n - 1; i++) {
+      if (vals[i] > vals[i - 1] && vals[i] > vals[i + 1]) hi.push(vals[i]);
+      if (vals[i] < vals[i - 1] && vals[i] < vals[i + 1]) lo.push(vals[i]);
+    }
+    var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), rg = (mx - mn) || Math.abs(mx) || 1;
+    function med(a) { var b = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+    var sup, dem;
+    if (hi.length >= 2) sup = [med(hi), Math.max.apply(null, hi)];
+    else if (hi.length === 1) sup = [hi[0] - rg * 0.03, hi[0] + rg * 0.03];
+    else sup = [mx - rg * 0.2, mx];
+    if (lo.length >= 2) dem = [Math.min.apply(null, lo), med(lo)];
+    else if (lo.length === 1) dem = [lo[0] - rg * 0.03, lo[0] + rg * 0.03];
+    else dem = [mn, mn + rg * 0.2];
+    var last = vals[n - 1];
+    var status = last > sup[1] ? "Posisi terakhir berada di atas zona Supply (menembus puncak sebelumnya)" :
+      last >= sup[0] ? "Posisi terakhir berada di zona Supply (area puncak historis)" :
+      last < dem[0] ? "Posisi terakhir berada di bawah zona Demand (menembus lembah sebelumnya)" :
+      last <= dem[1] ? "Posisi terakhir berada di zona Demand (area lembah historis)" : "Posisi terakhir berada di antara zona Demand dan Supply";
+    var W = 760, H = 270, L = 74, R = 16, T = 14, B = 30;
+    var lo2 = Math.min(mn, dem[0]), hi2 = Math.max(mx, sup[1]), pad = (hi2 - lo2) * 0.08 || 1;
+    var y0 = lo2 - pad, y1 = hi2 + pad;
+    function X(i) { return L + (W - L - R) * i / (n - 1); }
+    function Y(v) { return T + (H - T - B) * (1 - (v - y0) / (y1 - y0)); }
+    function axis(v) { return (v / 1e9).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " M"; }
+    var g = "";
+    for (var k = 0; k <= 4; k++) {
+      var v = y0 + (y1 - y0) * k / 4, yy = Y(v);
+      g += "<line x1='" + L + "' x2='" + (W - R) + "' y1='" + yy + "' y2='" + yy + "' stroke='#eef1f4'/>" +
+        "<text x='" + (L - 6) + "' y='" + (yy + 4) + "' text-anchor='end' font-size='10' fill='#7f8c99'>" + axis(v) + "</text>";
+    }
+    g += "<rect x='" + L + "' y='" + Y(sup[1]) + "' width='" + (W - L - R) + "' height='" + Math.max(2, Y(sup[0]) - Y(sup[1])) + "' fill='rgba(229,57,53,.16)'/>" +
+      "<rect x='" + L + "' y='" + Y(dem[1]) + "' width='" + (W - L - R) + "' height='" + Math.max(2, Y(dem[0]) - Y(dem[1])) + "' fill='rgba(46,158,91,.18)'/>";
+    g += "<text x='" + (W - R - 4) + "' y='" + (Y(sup[1]) + 11) + "' text-anchor='end' font-size='10' font-weight='700' fill='#c0392b'>SUPPLY</text>" +
+      "<text x='" + (W - R - 4) + "' y='" + (Y(dem[0]) - 4) + "' text-anchor='end' font-size='10' font-weight='700' fill='#1e8449'>DEMAND</text>";
+    var pts = vals.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ");
+    g += "<polyline points='" + pts + "' fill='none' stroke='#1d5f8a' stroke-width='2'/>";
+    vals.forEach(function (v, i) {
+      g += "<circle cx='" + X(i) + "' cy='" + Y(v) + "' r='" + (i === n - 1 ? 4.5 : 3) + "' fill='" + (i === n - 1 ? "#1d5f8a" : "#fff") + "' stroke='#1d5f8a' stroke-width='1.5'><title>" +
+        esc(labels[i] + ": " + fmtNum(v)) + "</title></circle>" +
+        "<text x='" + X(i) + "' y='" + (H - 10) + "' text-anchor='middle' font-size='10' fill='#7f8c99'>" + esc(labels[i]) + "</text>";
+    });
+    var html = "<svg viewBox='0 0 " + W + " " + H + "' width='100%' style='max-width:" + W + "px;display:block;margin:0 auto;'>" + g + "</svg>" +
+      "<div style='padding:6px 16px 0;font-size:12px;color:#4a5a68;'><b>" + esc(status) + "</b><br>" +
+      "Zona Supply: " + esc(fmtNum(sup[0])) + " – " + esc(fmtNum(sup[1])) + " · Zona Demand: " + esc(fmtNum(dem[0])) + " – " + esc(fmtNum(dem[1])) + "</div>";
+    return { html: html, status: status };
+  }
+
   function renderBeranda(results, cfg) {
     var parse = cfg === NR ? parseNeracaRows : parseRows;
     var parsed = results.map(function (r) { return r.error ? [] : parse(r.html); });
@@ -670,7 +724,7 @@
       var selBad = isSel && Math.abs(total) > 0.005;
       var totalHtml = "<span class='btotal" + ((isSel ? selBad : total < 0) ? " neg" : "") + "'>" + esc(isSel ? fmtSel(total) : fmtNum(total)) + "</span>";
       if (g.collapsible) {
-        return "<details class='bcard' open><summary class='bhead bsumm'><span>" + esc(g.title) + "</span>" + totalHtml + "</summary>" +
+        return "<details class='bcard'><summary class='bhead bsumm'><span>" + esc(g.title) + "</span>" + totalHtml + "</summary>" +
           rows + detail(g) + "</details>";
       }
       return "<div class='bcard" + (selBad ? " bsel" : "") + "'><div class='bhead'><span>" + esc(g.title) + "</span>" + totalHtml + "</div>" +
@@ -720,14 +774,195 @@
       "details.bcard:not([open]) .bsumm::before{content:'▸';}" +
       ".bdetails{margin-top:8px;font-size:12px;}" +
       ".bdetails summary{cursor:pointer;color:#1d5f8a;font-weight:600;padding:4px 0;}" +
-      ".bscroll{overflow-x:auto;margin-top:6px;}" +
+      ".bscroll{overflow:auto;max-height:360px;margin-top:6px;border:1px solid #e3eaf1;border-radius:6px;}" +
+      ".bdet tr:first-child td{position:sticky;top:0;z-index:2;background:#eef3f8;font-weight:700;}" +
+      ".bdet td:first-child{position:sticky;left:0;z-index:1;background:#fff;}" +
+      ".bdet tr:first-child td:first-child{z-index:3;background:#eef3f8;}" +
       ".bdet{border-collapse:collapse;font-size:12px;width:100%;}" +
       ".bdet td{padding:4px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;color:#2c3e50;}" +
       ".bdet td.n{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}" +
       "@media (max-width:640px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px;}.btrack{grid-column:1 / -1;order:3;}.bval{text-align:right;}}" +
+      ".bsubbar{display:flex;gap:6px;padding:10px 16px 0;}" +
+      ".bsubtab{border:1px solid #d5e0ea;background:#f0f4f8;color:#3d4f5e;border-radius:14px;padding:5px 14px;font:600 12px system-ui,sans-serif;cursor:pointer;}" +
+      ".bsubtab.on{background:#3fa0d9;border-color:#3fa0d9;color:#fff;}" +
+      ".lqgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 16px 12px;}" +
+      ".lqcard{border:1px solid #e3eaf1;border-radius:8px;padding:10px 12px;background:#fff;}" +
+      ".lqcard .t{font-size:11px;color:#7f8c99;font-weight:600;}" +
+      ".lqcard .v{font:700 18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-top:4px;}" +
+      ".lqcard .d{font-size:11px;color:#7f8c99;margin-top:2px;}" +
+      ".lqgood{color:#1e8449;}.lqbad{color:#c0392b;}" +
+      ".fdrank{color:#7f8c99;font-weight:700;}" +
+      ".lqnote{margin:0 16px 12px;font-size:11px;color:#7f8c99;}" +
       "</style>";
 
-    return style + "<div class='bwrap'><div class='bsum'>Ringkasan</div><div class='bsub'>" + cfg.sub(results.length) + "</div>" + warn + cards + "</div>";
+    var main = "<div class='bwrap'><div class='bsum'>Ringkasan</div><div class='bsub'>" + cfg.sub(results.length) + "</div>" + warn + cards + "</div>";
+    if (cfg !== NR) return style + main;
+
+    // ---- Tab Liquidity (rasio likuiditas dari Neraca) ----
+    function ratio(a, b) { return b > 0.005 ? a / b : null; }
+    function fx(r) { return r === null ? "-" : r.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "x"; }
+    function cls(r, lim) { return r === null ? "" : (r >= lim ? "lqgood" : "lqbad"); }
+    var rowsL = results.map(function (r, i) {
+      var hl = valueOf(i, "Total Harta Lancar") || 0;
+      var kas = valueOf(i, "Total Kas/Bank") || 0;
+      var piu = valueOf(i, "Piutang Dagang") || 0;
+      var per = valueOf(i, "Persediaan Barang Dagang") || 0;
+      var kw = valueOf(i, "Total Kewajiban") || 0;
+      return { nama: r.nama, hl: hl, kas: kas, piu: piu, per: per, kw: kw };
+    });
+    var T = rowsL.reduce(function (a, x) {
+      ["hl", "kas", "piu", "per", "kw"].forEach(function (k) { a[k] += x[k]; });
+      return a;
+    }, { hl: 0, kas: 0, piu: 0, per: 0, kw: 0 });
+    function card(t, v, d, c) {
+      return "<div class='lqcard'><div class='t'>" + esc(t) + "</div><div class='v " + (c || "") + "'>" + esc(v) + "</div><div class='d'>" + esc(d) + "</div></div>";
+    }
+    var cr = ratio(T.hl, T.kw), qr = ratio(T.hl - T.per, T.kw), cs = ratio(T.kas, T.kw);
+    var cards2 = "<div class='lqgrid'>" +
+      card("Current Ratio", fx(cr), "Harta Lancar / Kewajiban (acuan ≥ 1x)", cls(cr, 1)) +
+      card("Quick Ratio", fx(qr), "(Harta Lancar - Persediaan) / Kewajiban", cls(qr, 1)) +
+      card("Cash Ratio", fx(cs), "Kas/Bank / Kewajiban", cls(cs, 0.2)) +
+      card("Modal Kerja", fmtNum(T.hl - T.kw), "Harta Lancar - Kewajiban", (T.hl - T.kw) >= 0 ? "lqgood" : "lqbad") +
+      "</div>";
+    function tr(x, bold) {
+      var c1 = ratio(x.hl, x.kw), q1 = ratio(x.hl - x.per, x.kw), k1 = ratio(x.kas, x.kw), wc = x.hl - x.kw;
+      return "<tr" + (bold ? " style='font-weight:700;'" : "") + "><td>" + esc(x.nama) + "</td>" +
+        "<td class='n'>" + esc(fmtNum(x.kas)) + "</td><td class='n'>" + esc(fmtNum(x.piu)) + "</td>" +
+        "<td class='n'>" + esc(fmtNum(x.per)) + "</td><td class='n'>" + esc(fmtNum(x.hl)) + "</td>" +
+        "<td class='n'>" + esc(fmtNum(x.kw)) + "</td>" +
+        "<td class='n " + cls(c1, 1) + "'>" + fx(c1) + "</td><td class='n " + cls(q1, 1) + "'>" + fx(q1) + "</td>" +
+        "<td class='n " + cls(k1, 0.2) + "'>" + fx(k1) + "</td>" +
+        "<td class='n " + (wc >= 0 ? "lqgood" : "lqbad") + "'>" + esc(fmtNum(wc)) + "</td></tr>";
+    }
+    var th = ["Outlet", "Kas/Bank", "Piutang Dagang", "Persediaan", "Harta Lancar", "Kewajiban", "Current", "Quick", "Cash", "Modal Kerja"];
+    var tbl = "<div class='bscroll' style='margin:0 16px 12px;'><table class='bdet'><tr>" +
+      th.map(function (h, k) { return "<td" + (k ? " class='n'" : "") + ">" + esc(h) + "</td>"; }).join("") + "</tr>" +
+      tr({ nama: "TOTAL (" + results.length + " outlet)", hl: T.hl, kas: T.kas, piu: T.piu, per: T.per, kw: T.kw }, true) +
+      rowsL.map(function (x) { return tr(x, false); }).join("") + "</table></div>";
+    var liquidity = "<div class='bwrap'><div class='bsum'>Liquidity</div><div class='bsub'>" + results.length +
+      " outlet · rasio likuiditas dari posisi akhir periode</div>" + cards2 + tbl +
+      "<div class='lqnote'>Seluruh Kewajiban dianggap jangka pendek karena Neraca ERZAP tidak memisahkan kewajiban lancar. Hijau = memenuhi acuan, merah = di bawah acuan.</div></div>";
+
+    // ---- Tab Fundamental (rasio ala analisis saham, dari Neraca + Laba Rugi) ----
+    function pct(r) { return r === null ? "-" : (r * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%"; }
+    function pctOf(a, b) { return Math.abs(b) > 0.005 ? a / b : null; }
+    function lrVal(r, label) {
+      if (!r.lr) return undefined;
+      var f = parseRows(r.lr).filter(function (x) { return x.label.toLowerCase() === label.toLowerCase(); })[0];
+      return f ? f.value : undefined;
+    }
+    var rowsF = results.map(function (r, i) {
+      return {
+        nama: r.nama,
+        harta: valueOf(i, "Total Harta") || 0,
+        kw: valueOf(i, "Total Kewajiban") || 0,
+        modal: valueOf(i, "Total Modal") || 0,
+        jual: lrVal(r, "Penjualan Bersih"),
+        laba: lrVal(r, "Laba/Rugi Bersih Setelah Pajak")
+      };
+    });
+    var hasLR = rowsF.some(function (x) { return x.jual !== undefined && x.laba !== undefined; });
+    var TF = rowsF.reduce(function (a, x) {
+      a.harta += x.harta; a.kw += x.kw; a.modal += x.modal;
+      if (x.jual !== undefined) a.jual += x.jual;
+      if (x.laba !== undefined) a.laba += x.laba;
+      return a;
+    }, { harta: 0, kw: 0, modal: 0, jual: 0, laba: 0 });
+    function mets(x) {
+      var ok = x.jual !== undefined && x.laba !== undefined;
+      return {
+        npm: ok ? pctOf(x.laba, x.jual) : null,
+        roa: ok ? pctOf(x.laba, x.harta) : null,
+        roe: ok && x.modal > 0.005 ? x.laba / x.modal : null,
+        der: x.modal > 0.005 ? x.kw / x.modal : null,
+        dar: pctOf(x.kw, x.harta),
+        ato: ok && x.harta > 0.005 ? x.jual / x.harta : null
+      };
+    }
+    function good(v, lim, below) { return v === null ? "" : ((below ? v <= lim : v >= lim) ? "lqgood" : "lqbad"); }
+    var mT = mets({ harta: TF.harta, kw: TF.kw, modal: TF.modal, jual: hasLR ? TF.jual : undefined, laba: hasLR ? TF.laba : undefined });
+    var cardsF = "<div class='lqgrid'>" +
+      card("ROE", pct(mT.roe), "Laba Bersih / Modal", good(mT.roe, 0, false)) +
+      card("ROA", pct(mT.roa), "Laba Bersih / Total Harta", good(mT.roa, 0, false)) +
+      card("Net Profit Margin", pct(mT.npm), "Laba Bersih / Penjualan", good(mT.npm, 0, false)) +
+      card("DER", fx(mT.der), "Kewajiban / Modal (acuan ≤ 1x)", good(mT.der, 1, true)) +
+      card("Debt to Asset", pct(mT.dar), "Kewajiban / Total Harta (acuan ≤ 50%)", good(mT.dar, 0.5, true)) +
+      card("Perputaran Aset", fx(mT.ato), "Penjualan / Total Harta", "") +
+      "</div>";
+    var order = rowsF.map(function (x, k) { return k; });
+    var roeOf = function (k) { var v = mets(rowsF[k]).roe; return v === null ? -Infinity : v; };
+    order.sort(function (a, b) { return roeOf(b) - roeOf(a); });
+    function trF(x, rank, bold) {
+      var m = mets(x);
+      return "<tr" + (bold ? " style='font-weight:700;'" : "") + "><td class='n fdrank'>" + (rank || "") + "</td><td>" + esc(x.nama) + "</td>" +
+        "<td class='n'>" + (x.jual === undefined ? "-" : esc(fmtNum(x.jual))) + "</td>" +
+        "<td class='n " + (x.laba === undefined ? "" : (x.laba >= 0 ? "lqgood" : "lqbad")) + "'>" + (x.laba === undefined ? "-" : esc(fmtNum(x.laba))) + "</td>" +
+        "<td class='n'>" + esc(fmtNum(x.harta)) + "</td><td class='n'>" + esc(fmtNum(x.modal)) + "</td>" +
+        "<td class='n " + good(m.npm, 0, false) + "'>" + pct(m.npm) + "</td>" +
+        "<td class='n " + good(m.roa, 0, false) + "'>" + pct(m.roa) + "</td>" +
+        "<td class='n " + good(m.roe, 0, false) + "'>" + pct(m.roe) + "</td>" +
+        "<td class='n " + good(m.der, 1, true) + "'>" + fx(m.der) + "</td>" +
+        "<td class='n " + good(m.dar, 0.5, true) + "'>" + pct(m.dar) + "</td></tr>";
+    }
+    var thF = ["#", "Outlet", "Penjualan", "Laba Bersih", "Total Harta", "Modal", "NPM", "ROA", "ROE", "DER", "DAR"];
+    var tblF = "<div class='bscroll' style='margin:0 16px 12px;'><table class='bdet'><tr>" +
+      thF.map(function (h, k) { return "<td" + (k > 1 ? " class='n'" : "") + ">" + esc(h) + "</td>"; }).join("") + "</tr>" +
+      trF({ nama: "TOTAL (" + results.length + " outlet)", harta: TF.harta, kw: TF.kw, modal: TF.modal, jual: hasLR ? TF.jual : undefined, laba: hasLR ? TF.laba : undefined }, "", true) +
+      order.map(function (k, n) { return trF(rowsF[k], n + 1, false); }).join("") + "</table></div>";
+    var fundamental = "<div class='bwrap'><div class='bsum'>Fundamental</div><div class='bsub'>" + results.length +
+      " outlet · diurutkan menurut ROE · laba dan penjualan dari Laba Rugi periode yang sama (akumulasi)</div>" +
+      (hasLR ? "" : "<div class='bwarn'>Data Laba Rugi tidak berhasil dimuat, rasio berbasis laba tidak ditampilkan.</div>") +
+      cardsF + tblF +
+      "<div class='lqnote'>NPM = Laba Bersih / Penjualan, ROA = Laba Bersih / Total Harta, ROE = Laba Bersih / Total Modal, DER = Kewajiban / Modal, DAR = Kewajiban / Total Harta. " +
+      "Laba bersih adalah Laba/Rugi Bersih Setelah Pajak selama periode yang dipilih (tidak disetahunkan). Rasio dengan modal nol atau negatif ditampilkan \"-\". Rasio harga (PER, PBV) tidak ada karena usaha ini tidak punya harga saham.</div></div>";
+
+    // ---- Tab Supply-Demand ----
+    var rowsArr = results.map(function (r) { return r.error ? null : buildRowsArray(r.html, NR.marker); });
+    function monthly(label) {
+      var heads = null, sum = null;
+      rowsArr.forEach(function (ra) {
+        if (!ra || !ra.headers) return;
+        if (!heads) heads = ra.headers;
+        var row = ra.filter(function (x) { return x.type === "line" && !x.subtotal && x.label.toLowerCase() === label.toLowerCase(); })[0];
+        if (!row) return;
+        if (!sum) sum = heads.map(function () { return 0; });
+        heads.forEach(function (h, k) { var v = parseNum(row.values[k] || ""); if (v !== null) sum[k] += v; });
+      });
+      return heads && sum ? { labels: heads, vals: sum } : null;
+    }
+    var SD = [
+      { name: "Harta Lancar", get: function () { return monthly("Total Harta Lancar"); } },
+      { name: "Kas/Bank", get: function () { return monthly("Total Kas/Bank"); } },
+      { name: "Persediaan", get: function () { return monthly("Persediaan Barang Dagang"); } },
+      { name: "Kewajiban", get: function () { return monthly("Total Kewajiban"); } },
+      { name: "Modal", get: function () { return monthly("Total Modal"); } },
+      { name: "Modal Kerja", get: function () {
+        var a = monthly("Total Harta Lancar"), b = monthly("Total Kewajiban");
+        return a && b ? { labels: a.labels, vals: a.vals.map(function (v, k) { return v - b.vals[k]; }) } : null;
+      } }
+    ];
+    var sdBtns = "", sdPanes = "";
+    SD.forEach(function (d, k) {
+      var m = d.get();
+      sdBtns += "<button type='button' class='bsubtab sdbtn" + (k === 0 ? " on" : "") + "' data-sd='" + k + "'>" + esc(d.name) + "</button>";
+      sdPanes += "<div class='sdpane' data-sd='" + k + "'" + (k ? " style='display:none;'" : "") + ">" +
+        (m ? sdChart(m.labels, m.vals).html : "<div style='padding:14px 16px;color:#7f8c99;font-size:13px;'>Data bulanan tidak tersedia. Pilih Tipe Rekap Month to Month dan Dari Bulan berbeda dengan Sampai Bulan (mis. Januari sampai Desember).</div>") + "</div>";
+    });
+    var supdem = "<div class='bwrap'><div class='bsum'>Supply - Demand</div><div class='bsub'>" + results.length +
+      " outlet digabung · nilai per bulan · zona dihitung dari puncak dan lembah historis</div>" +
+      "<div class='bsubbar' style='padding-top:0;flex-wrap:wrap;'>" + sdBtns + "</div>" + sdPanes +
+      "<div class='lqnote' style='margin-top:10px;'>Zona Supply (merah) = rentang dari median sampai tertinggi seluruh puncak lokal. Zona Demand (hijau) = rentang dari terendah sampai median seluruh lembah lokal. " +
+      "Titik besar adalah bulan terakhir. Ini pola historis untuk membantu membaca tren, bukan ramalan.</div></div>";
+
+    return style +
+      "<div class='bsubbar'><button type='button' class='bsubtab on' data-pane='ringkasan'>Ringkasan</button>" +
+      "<button type='button' class='bsubtab' data-pane='liquidity'>Liquidity</button>" +
+      "<button type='button' class='bsubtab' data-pane='fundamental'>Fundamental</button>" +
+      "<button type='button' class='bsubtab' data-pane='supdem'>Supply-Demand</button></div>" +
+      "<div class='bpane' data-pane='ringkasan'>" + main + "</div>" +
+      "<div class='bpane' data-pane='liquidity' style='display:none;'>" + liquidity + "</div>" +
+      "<div class='bpane' data-pane='fundamental' style='display:none;'>" + fundamental + "</div>" +
+      "<div class='bpane' data-pane='supdem' style='display:none;'>" + supdem + "</div>";
   }
 
   // Beranda sebagai tab pertama, lalu satu tab per outlet.
@@ -772,6 +1007,26 @@
     });
 
     var active = null;
+
+    panel.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".bsubtab");
+      if (!b) return;
+      if (b.hasAttribute("data-sd")) {
+        var sd = b.getAttribute("data-sd");
+        Array.prototype.forEach.call(panel.querySelectorAll(".sdbtn"), function (x) { x.classList.toggle("on", x === b); });
+        Array.prototype.forEach.call(panel.querySelectorAll(".sdpane"), function (p) {
+          p.style.display = p.getAttribute("data-sd") === sd ? "" : "none";
+        });
+        return;
+      }
+      var name = b.getAttribute("data-pane");
+      Array.prototype.forEach.call(panel.querySelectorAll(".bsubtab:not(.sdbtn)"), function (x) {
+        x.classList.toggle("on", x === b);
+      });
+      Array.prototype.forEach.call(panel.querySelectorAll(".bpane"), function (p) {
+        p.style.display = p.getAttribute("data-pane") === name ? "" : "none";
+      });
+    });
 
     function select(item) {
       active = item;
@@ -827,7 +1082,10 @@
     var fill = area.querySelector("#auditakun-prog-fill");
 
     Promise.all(state.selected.map(function (o) {
-      return fetchOne(o, p, tokenVal, cfg).then(function (res) {
+      var lrReq = cfg === NR ? fetchOne(o, { jenis: 1, dari: p.dari, sampai: p.sampai }, tokenVal, LR) : Promise.resolve(null);
+      return Promise.all([fetchOne(o, p, tokenVal, cfg), lrReq]).then(function (a) {
+        var res = a[0];
+        if (a[1] && !a[1].error) res.lr = a[1].html;
         done++;
         if (label) label.textContent = "Memuat laporan " + done + " / " + total + " outlet…";
         if (fill) fill.style.width = Math.round(done / total * 100) + "%";
