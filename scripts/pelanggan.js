@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Tombol Profil (popup kartu ID) di bawah Lihat
 // @namespace    erzap-profil-button
-// @version      2.8.0
+// @version      2.8.1
 // @description  Ikon profil di bawah tombol "Lihat" pada Daftar Data Pelanggan; klik untuk membuka popup kartu ID dengan QR kode pelanggan sebagai foto. Kartu punya tombol Data Poin (popup riwayat poin, filter periode/operator, statistik per jenis). Pemisah ribuan di tabel dan filter. Akses lewat AKSES_JSON.
 // @match        https://*.erzap.com/pelanggans*
 // @run-at       document-idle
@@ -735,15 +735,21 @@
     }
   }
 
+  // Pemformat angka hanya untuk halaman daftar. Halaman Lihat (punya #tab_aktifitas_poin) dibiarkan apa adanya
+  // supaya tabel bawaan Erzap di tab Data Poin tidak diubah.
+  const halamanLihat = () => !!document.getElementById('tab_aktifitas_poin');
+  function formatSemua() {
+    if (halamanLihat()) return;
+    formatAngka(document); formatPoinAwal(); formatFilter();
+  }
+
   jalankan();
-  formatAngka(document);
-  formatPoinAwal();
-  formatFilter();
+  formatSemua();
 
   // Tabel (DataTables) digambar ulang saat ganti halaman / sort / cari
   let timer = null;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => { jalankan(); formatAngka(document); formatPoinAwal(); formatFilter(); }, 100);
+    timer = setTimeout(() => { jalankan(); formatSemua(); }, 100);
   }).observe(document.body, { childList: true, subtree: true });
 })();
