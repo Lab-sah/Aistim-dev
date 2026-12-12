@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Audit Akun & Audit Neraca - ERZAP
 // @namespace    erzap-audit
-// @version      1.3.1
+// @version      1.4.0
 // @description  Panel Audit Akun (Laba Rugi) dan Audit Neraca di bawah panel Pencarian ERZAP, khusus SENTOT dan SURYO
 // @author       Pak mon
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi/new*
@@ -100,14 +100,22 @@
   var FF = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
 
   // Konfigurasi per jenis laporan.
+  // EBITDA = Laba/Rugi Operasional + Penyusutan + Amortisasi + Beban Bunga yang ada di dalam BEBAN.
+  // Pendapatan/Beban Lain-lain dan Pajak Penghasilan ada di bawah Laba Operasional, jadi tidak ikut.
+  var EB_DEP = /penyusutan|depresiasi/i;
+  var EB_AMO = /amortisasi/i;
+  var EB_INT = /^beban bunga/i;
+
   var LR_GROUPS = [
     { title: "PENJUALAN", key: "Penjualan Bersih", group: "PENJUALAN" },
     { title: "HARGA POKOK PENJUALAN", key: "Harga Pokok Penjualan", group: "HARGA POKOK PENJUALAN", collapsible: true },
-    { title: "Laba Kotor Penjualan", key: "Laba Kotor Penjualan" },
+    { title: "LABA KOTOR PENJUALAN", key: "Laba Kotor Penjualan" },
     { title: "BEBAN", key: "Total Beban", group: "BEBAN" },
-    { title: "Laba/Rugi Operasional", key: "Laba/Rugi Operasional" },
-    { title: "Laba/Rugi Bersih Sebelum Pajak", key: "Laba/Rugi Bersih Sebelum Pajak" },
-    { title: "Laba/Rugi Bersih Setelah Pajak", key: "Laba/Rugi Bersih Setelah Pajak" }
+    { title: "LABA/RUGI OPERASIONAL", key: "Laba/Rugi Operasional" },
+    { title: "EBITDA", key: "_ebitda", ebitda: true, collapsible: true,
+      calc: function (valueOf, i, eb) { var p = eb(i); return p ? p.ebitda : undefined; } },
+    { title: "LABA/RUGI BERSIH SEBELUM PAJAK", key: "Laba/Rugi Bersih Sebelum Pajak" },
+    { title: "LABA/RUGI BERSIH SETELAH PAJAK", key: "Laba/Rugi Bersih Setelah Pajak" }
   ];
 
   var NR_GROUPS = [
@@ -137,6 +145,7 @@
     ],
     tipeDefault: 2,
     groups: LR_GROUPS,
+    addEbitda: true,
     sub: function (n) { return n + " outlet · nilai dalam Rupiah"; }
   };
 
@@ -434,7 +443,41 @@
     return "<tr class='key'><td>Selisih (Harta − Kewajiban dan Modal)</td>" + cells + "</tr>";
   }
 
-  function buildTable(html, marker, addTotal) {
+  // Baris EBITDA di tab outlet (Laba Operasional + Penyusutan + Amortisasi + Beban Bunga dalam BEBAN), per kolom.
+  function ebitdaRow(rows, headers, extra) {
+    var op = rows.filter(function (r) { return r.type === "line" && !r.subtotal && /^laba\/rugi operasional$/i.test(r.label); })[0];
+    if (!op) return "";
+    var inBeban = false, add = [];
+    rows.forEach(function (r) {
+      if (r.type === "section") {
+        if (/^BEBAN$/i.test(r.label)) inBeban = true;
+        else if (/^(PENJUALAN|HARGA POKOK PENJUALAN|PENDAPATAN \(BEBAN\) LAIN-LAIN)$/i.test(r.label)) inBeban = false;
+        return;
+      }
+      if (inBeban && !r.subtotal && (EB_DEP.test(r.label) || EB_AMO.test(r.label) || EB_INT.test(r.label))) add.push(r);
+    });
+    function calc(pick) {
+      var o = parseNum(pick(op));
+      if (o === null) return "-";
+      var t = o;
+      add.forEach(function (r) { var v = parseNum(pick(r)); if (v !== null) t += v; });
+      return fmtNum(Math.round(t * 100) / 100);
+    }
+    var cells;
+    if (headers && headers.length) {
+      cells = headers.map(function (h, i) {
+        var v = calc(function (r) { return (r.values || [])[i] || ""; });
+        return "<td class='num" + (/^\(/.test(v) ? " neg" : "") + "'>" + esc(v) + "</td>";
+      }).join("");
+      if (extra) { var tv = calc(function (r) { return r.value; }); cells += "<td class='num tot" + (/^\(/.test(tv) ? " neg" : "") + "'>" + esc(tv) + "</td>"; }
+    } else {
+      var v1 = calc(function (r) { return r.value; });
+      cells = "<td class='num" + (/^\(/.test(v1) ? " neg" : "") + "'>" + esc(v1) + "</td>";
+    }
+    return "<tr class='key'><td>EBITDA</td>" + cells + "</tr>";
+  }
+
+  function buildTable(html, marker, addTotal, addEbitda) {
     var rows = buildRowsArray(html, marker);
     if (rows === null) return null;
 
@@ -473,6 +516,7 @@
       out += "<tr class='" + cls + "'><td>" + esc(r.label) + "</td>" + cellsHtml + "</tr>";
     });
     if (addTotal) out += selisihRow(rows, headers, extra);
+    if (addEbitda) out += ebitdaRow(rows, headers, extra);
     out += "</tbody>";
     return out;
   }
@@ -510,7 +554,7 @@
       return "<div style='padding:16px;color:#c0392b;font-size:13px;'>Gagal memuat laporan untuk " +
         esc(result.nama) + ".</div>";
     }
-    var rows = buildTable(result.html, cfg.marker, cfg.addTotal);
+    var rows = buildTable(result.html, cfg.marker, cfg.addTotal, cfg.addEbitda);
     if (rows === null) {
       return "<div style='padding:16px;color:#666;font-size:13px;'>Tabel laporan tidak ditemukan.</div>";
     }
@@ -666,8 +710,22 @@
       var f = parsed[i].filter(function (x) { return x.label.toLowerCase() === label.toLowerCase(); })[0];
       return f ? f.value : undefined;
     }
+    // Komponen EBITDA per outlet (hanya laporan laba rugi).
+    function ebParts(i) {
+      if (cfg === NR) return null;
+      var op = valueOf(i, "Laba/Rugi Operasional");
+      if (op === undefined) return null;
+      var dep = 0, amo = 0, bunga = 0;
+      parsed[i].forEach(function (x) {
+        if (x.group !== "BEBAN") return;
+        if (EB_DEP.test(x.label)) dep += x.value;
+        else if (EB_AMO.test(x.label)) amo += x.value;
+        else if (EB_INT.test(x.label)) bunga += x.value;
+      });
+      return { op: op, dep: dep, amo: amo, bunga: bunga, ebitda: Math.round((op + dep + amo + bunga) * 100) / 100, jual: valueOf(i, "Penjualan Bersih") };
+    }
     function valueOfG(i, g) {
-      return g.calc ? g.calc(valueOf, i) : valueOf(i, g.key);
+      return g.calc ? g.calc(valueOf, i, ebParts) : valueOf(i, g.key);
     }
     function matchG(x, g) {
       return x.group === g.group || x.major === g.group;
@@ -693,7 +751,30 @@
         "<div class='bval" + (red ? " neg" : "") + "'>" + esc(isSel ? fmtSel(v) : fmtNum(v)) + "</div></div>";
     }
 
+    function ebitdaDetail() {
+      var P = results.map(function (r, i) { return ebParts(i); });
+      var T = { op: 0, dep: 0, amo: 0, bunga: 0, ebitda: 0, jual: 0 };
+      P.forEach(function (p) { if (!p) return; T.op += p.op; T.dep += p.dep; T.amo += p.amo; T.bunga += p.bunga; T.ebitda += p.ebitda; T.jual += p.jual || 0; });
+      function mg(e, j) { return j > 0.005 ? (e / j * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%" : "-"; }
+      function line(label, pick, bold, fmt) {
+        var cells = P.map(function (p) { return "<td class='n'>" + (p ? esc(fmt ? fmt(p) : fmtNum(pick(p))) : "-") + "</td>"; }).join("");
+        cells += "<td class='n'>" + esc(fmt ? fmt(T) : fmtNum(pick(T))) + "</td>";
+        return "<tr" + (bold ? " style='font-weight:700;'" : "") + "><td>" + esc(label) + "</td>" + cells + "</tr>";
+      }
+      var head = "<tr><td>Komponen</td>" + results.map(function (r) { return "<td class='n'>" + esc(r.nama) + "</td>"; }).join("") + "<td class='n'>Total</td></tr>";
+      var body = line("Laba/Rugi Operasional", function (p) { return p.op; }) +
+        line("+ Penyusutan", function (p) { return p.dep; }) +
+        line("+ Amortisasi", function (p) { return p.amo; }) +
+        line("+ Beban Bunga (dalam Beban)", function (p) { return p.bunga; }) +
+        line("EBITDA", function (p) { return p.ebitda; }, true) +
+        line("Margin EBITDA (dari Penjualan Bersih)", null, false, function (p) { return mg(p.ebitda, p.jual || 0); });
+      return "<details class='bdetails'><summary>Rincian EBITDA</summary>" +
+        "<div class='bscroll'><table class='bdet'>" + head + body + "</table></div>" +
+        "<div class='ebnote'>EBITDA = Laba/Rugi Operasional + Penyusutan + Amortisasi + Beban Bunga yang tercatat di dalam Beban. Pendapatan/Beban Lain-lain dan Pajak Penghasilan tidak ikut karena berada di bawah Laba Operasional.</div></details>";
+    }
+
     function detail(g) {
+      if (g.ebitda) return ebitdaDetail();
       if (!g.group) return "";
       var labels = [];
       parsed.forEach(function (p) {
@@ -781,6 +862,7 @@
       ".bdet{border-collapse:collapse;font-size:12px;width:100%;}" +
       ".bdet td{padding:4px 8px;border-bottom:1px solid #eef1f4;white-space:nowrap;color:#2c3e50;}" +
       ".bdet td.n{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}" +
+      ".ebnote{margin-top:8px;font-size:11px;color:#7f8c99;}" +
       "@media (max-width:640px){.brow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px;}.btrack{grid-column:1 / -1;order:3;}.bval{text-align:right;}}" +
       ".bsubbar{display:flex;gap:6px;padding:10px 16px 0;}" +
       ".bsubtab{border:1px solid #d5e0ea;background:#f0f4f8;color:#3d4f5e;border-radius:14px;padding:5px 14px;font:600 12px system-ui,sans-serif;cursor:pointer;}" +
