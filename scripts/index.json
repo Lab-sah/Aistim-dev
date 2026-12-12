@@ -57,7 +57,8 @@
     "auditsaldo.js",
     "labarugiringkasan.js",
     "auditneracasaldo.js",
-    "rasiobanding.js"
+    "rasiobanding.js",
+    "erzap_audit_laporan.js"
   ],
   "hapus": [
     "pemindahan.js",
@@ -86,6 +87,7 @@
     "kelolaservis.js",
     "uppercase.js",
     "erzap_kelola_servis.js",
-    "labarugiringkasan.js"
+    "labarugiringkasan.js",
+    "auditlaporan.js"
   ]
 }
