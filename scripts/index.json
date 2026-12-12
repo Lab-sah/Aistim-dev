@@ -56,7 +56,8 @@
     "uppercase.js",
     "auditsaldo.js",
     "labarugiringkasan.js",
-    "auditneracasaldo.js"
+    "auditneracasaldo.js",
+    "rasiobanding.js"
   ],
   "hapus": [
     "pemindahan.js",
