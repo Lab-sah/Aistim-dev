@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Neraca Saldo
 // @namespace    erzap.auditneracasaldo
-// @version      1.6.3
+// @version      1.6.4
 // @description  Panel Audit Neraca Saldo di bawah Pencarian: ambil laporan semua outlet via fetch untuk rentang bulan, cek keseimbangan, saldo tidak normal, dan kesinambungan bulan lalu
 // @match        https://*.erzap.com/laporans/neraca_saldo/*
 // @match        https://*.erzap.com/laporans/laporan_buku_besar/*
@@ -15,7 +15,7 @@
   if (window.__ansLoaded) return;
   window.__ansLoaded = true;
 
-  var VERSION = '1.6.3';
+  var VERSION = '1.6.4';
   var TOL = 0.5;
   var CONCURRENCY = 4;
   var KOLOM = ['Awal Debit', 'Awal Kredit', 'Pergerakan Debit', 'Pergerakan Kredit', 'Akhir Debit', 'Akhir Kredit'];
@@ -995,7 +995,6 @@
   // ====== HAK AKSES (JSON) ======
   // public  = semua user. private = hanya role yang punya fitur itu ("*" = semua fitur).
   // Fitur private: auditNeracaSaldo (panel Audit Neraca Saldo). Hanya tampilan, bukan pengamanan (server tetap memeriksa).
-  // Nama dicocokkan dengan #info_kasir sebagai kata utuh (tanpa membedakan huruf besar/kecil).
   var AKSES_JSON = `{
     "public": [],
     "private": ["auditNeracaSaldo"],
@@ -1027,28 +1026,29 @@
     }
   }
 
-  // Pencocokan kata utuh: "ISA" cocok dengan "ISA RAHMA", tidak dengan "LISA".
-  function kata(t) {
-    return ' ' + String(t == null ? '' : t).replace(/[^0-9a-z]+/gi, ' ').trim().toLowerCase() + ' ';
-  }
+  // Nama dicocokkan dengan #info_kasir sebagai potongan teks (tanpa beda huruf besar/kecil), sesuai README.
+  function rapihNama(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase(); }
 
-  // true = boleh, false = tidak boleh, null = nama user belum terbaca
-  function cekAkses(fitur) {
+  // true = boleh, false = tidak boleh, null = nama user belum terbaca.
+  // Role dicocokkan urut dari atas; role pertama yang namanya cocok yang menentukan.
+  function bolehFitur(fitur) {
     var ak = bacaAkses();
     if (ak.pub.indexOf(fitur) !== -1) return true;
     var el = document.getElementById('info_kasir');
-    var nama = el ? kata(el.textContent) : '';
-    if (!nama.trim()) return null;
-    return ak.role.some(function (r) {
-      var punya = r.fitur.indexOf('*') !== -1 || r.fitur.indexOf(fitur) !== -1;
-      return punya && r.nama.some(function (u) { u = kata(u); return u.trim() !== '' && nama.indexOf(u) !== -1; });
-    });
+    var nama = el ? rapihNama(el.textContent) : '';
+    if (!nama) return null;
+    for (var i = 0; i < ak.role.length; i++) {
+      var r = ak.role[i];
+      var cocok = r.nama.some(function (u) { u = rapihNama(u); return u !== '' && nama.indexOf(u) !== -1; });
+      if (cocok) return r.fitur.indexOf('*') !== -1 || r.fitur.indexOf(fitur) !== -1;
+    }
+    return false;
   }
 
   function init() {
     var tries = 0;
     var iv = setInterval(async function () {
-      var izin = cekAkses('auditNeracaSaldo');
+      var izin = bolehFitur('auditNeracaSaldo');
       if (izin === false) { clearInterval(iv); return; }
       if (izin === null) { if (++tries > 120) clearInterval(iv); return; }
       var form = $('#pencarian_neraca');
