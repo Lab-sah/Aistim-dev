@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Audit Akun & Audit Neraca - ERZAP
 // @namespace    erzap-audit
-// @version      1.3.0
+// @version      1.3.1
 // @description  Panel Audit Akun (Laba Rugi) dan Audit Neraca di bawah panel Pencarian ERZAP, khusus SENTOT dan SURYO
 // @author       Pak mon
 // @match        https://*.erzap.com/laporans/laporan_laba_rugi/new*
@@ -38,7 +38,7 @@
     "public": [],
     "private": ["auditLaporan"],
     "role": {
-      "audit": {
+      "pusat": {
         "nama": ["SENTOT", "SURYO"],
         "fitur": ["*"]
       }
