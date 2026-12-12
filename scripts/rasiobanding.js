@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP Rasio Keuangan - Banding Rasio (Periode + Outlet)
 // @namespace    erzap.rasiobanding
-// @version      2.5.1
+// @version      2.5.2
 // @description  Satu panel di bawah judul Rasio Keuangan dengan dua tab: Banding Periode (dua periode) dan Banding Outlet (banyak outlet). Data via fetch.
 // @match        https://*.erzap.com/laporans/rasio_keuangan*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -16,8 +16,8 @@
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var LEBIH_KECIL_BAGUS = ['Total Utang', 'Perbandingan Utang dan Modal', 'Piutang Belum Tertagih'];
   var NETRAL = ['Stok di Gudang', 'Total Aset'];
-  var RINGKAS = ['Penjualan Bersih', 'Laba Bersih']; // tetap terlihat di kartu outlet (mobile)
-  var VERSI = '2.5.1'; // samakan dengan @version di atas
+  var RINGKAS = ['Penjualan Bersih', 'Laba Bersih', 'Daya Tahan Kas']; // tetap terlihat di kartu outlet (mobile)
+  var VERSI = '2.5.2'; // samakan dengan @version di atas
   var PANEL_ID = 'rkb_panel';
   var PARALEL = 3;
 
