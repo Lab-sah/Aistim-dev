@@ -57,3 +57,4 @@ Setiap audit repo ini disimpan di folder ini, supaya bisa dijadikan acuan audit 
 - [2026-11-29-combobox.md](2026-11-29-combobox.md): audit combobox di `popup/popup.js`, `erzap_kelola_servis.js`, `rakstok.js`, dan `auditlaporan.js` (keyboard, fokus, siklus hidup, aksesibilitas), dengan uji `fixtures/2026-11-29-combobox.js`.
 - [2026-12-07-semua.md](2026-12-07-semua.md): audit semua skrip di `scripts/` pada commit 8f7865e (konsistensi indeks, build Store, `innerHTML`, `new Function` di Data Poin), tanpa fixture.
 - [2026-12-11-pelanggan.md](2026-12-11-pelanggan.md): audit skrip `scripts/pelanggan.js` 2.8.0 (Tombol Profil dan Data Poin: akses, `innerHTML`, `new Function`, pemformat angka di halaman Lihat), tanpa fixture.
+- [2026-12-13-auditneracasaldo.md](2026-12-13-auditneracasaldo.md): audit skrip `scripts/auditneracasaldo.js` 1.6.6 (akses, logika audit, popup Buku Besar, pengisian otomatis, `innerHTML`), tanpa fixture.
