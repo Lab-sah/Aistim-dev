@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Neraca Saldo
 // @namespace    erzap.auditneracasaldo
-// @version      1.6.4
+// @version      1.6.5
 // @description  Panel Audit Neraca Saldo di bawah Pencarian: ambil laporan semua outlet via fetch untuk rentang bulan, cek keseimbangan, saldo tidak normal, dan kesinambungan bulan lalu
 // @match        https://*.erzap.com/laporans/neraca_saldo/*
 // @match        https://*.erzap.com/laporans/laporan_buku_besar/*
@@ -15,7 +15,7 @@
   if (window.__ansLoaded) return;
   window.__ansLoaded = true;
 
-  var VERSION = '1.6.4';
+  var VERSION = '1.6.5';
   var TOL = 0.5;
   var CONCURRENCY = 4;
   var KOLOM = ['Awal Debit', 'Awal Kredit', 'Pergerakan Debit', 'Pergerakan Kredit', 'Akhir Debit', 'Akhir Kredit'];
@@ -962,8 +962,12 @@
     try { p = JSON.parse(decodeURIComponent(m[1])); } catch (e) { return; }
     var tries = 0;
     var iv = setInterval(async function () {
+      // fitur private: user tanpa akses tidak boleh memakai pengisian otomatis dari tautan audit
+      var izin = bolehFitur('auditNeracaSaldo');
+      if (izin === false) { clearInterval(iv); return; }
+      if (izin === null) { if (++tries > 120) clearInterval(iv); return; }
       var form = document.getElementById('pencarian_laporan_buku_besar');
-      if (!form) { if (++tries > 60) clearInterval(iv); return; }
+      if (!form) { if (++tries > 120) clearInterval(iv); return; }
       clearInterval(iv);
       history.replaceState(null, '', location.pathname + location.search);
       var info = document.createElement('div');
