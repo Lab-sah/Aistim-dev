@@ -2,7 +2,7 @@
 
 - Repo: Lab-sah/Aistim-dev
 - Commit saat audit: 60f532f
-- Versi: `@version` skrip 1.6.6 (`scripts/auditneracasaldo.js`, 1088 baris); manifest N/A (tidak diperiksa)
+- Versi: `@version` skrip 1.6.6 (`scripts/auditneracasaldo.js`, 1088 baris); temuan 8 ditambahkan setelah laporan pengguna dan diperbaiki di 1.6.7. Manifest N/A (tidak diperiksa)
 - Auditor: Claude (Sonnet 5.5)
 - Ruang lingkup: hanya `scripts/auditneracasaldo.js`: hak akses, logika `audit()`, popup Buku Besar (pengambilan data, siklus hidup, tampilan mobile/desktop), pengisian otomatis halaman Buku Besar dari tautan, titik `innerHTML`, `fetch`. Tidak diperiksa: skrip lain, build Store, privacy policy, kebenaran angka terhadap data ERZAP asli. Checklist Web Store hanya dipakai untuk poin yang menyangkut satu skrip (lihat tabel).
 
@@ -39,6 +39,7 @@
 | 5 | Rendah | `scripts/auditneracasaldo.js:777-788` | Token CSRF Buku Besar (`bbToken`) di-cache seumur halaman; jika sesi habis popup menampilkan "Gagal: ..." dan perlu muat ulang halaman. | Terbuka |
 | 6 | Rendah | `scripts/auditneracasaldo.js:387` | `window.__ans = S` membuka seluruh hasil audit (angka per outlet) ke konsol dan skrip lain di halaman yang sama. Tampaknya untuk debugging. | Perlu keputusan |
 | 7 | Info | `scripts/auditneracasaldo.js:224-228` | Gagal memuat daftar outlet ditelan (`S.daftar = []`); pengguna hanya melihat pesan "Daftar outlet gagal dimuat" tanpa sebab. | Terbuka |
+| 8 | Rendah | `scripts/auditneracasaldo.js:128-129` (CSS `.ans-akun`, dipakai `tabelAkun()` di tab Rincian Outlet dan Gabungan) | Tabel akun kurang responsif di HP: kolom "Daftar Akun" selalu 300px sehingga hampir seluruh lebar layar habis dan kolom angka sulit dilihat. Dilaporkan pengguna setelah audit selesai. | Diperbaiki (95fb1b6 di branch PR #196, 1.6.7; hash final setelah squash merge berbeda); diuji dengan data contoh di 390px dan 1280px, belum di ERZAP asli |
 
 ## Checklist Web Store (poin yang berlaku untuk skrip)
 
