@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Neraca Saldo
 // @namespace    erzap.auditneracasaldo
-// @version      1.6.5
+// @version      1.6.6
 // @description  Panel Audit Neraca Saldo di bawah Pencarian: ambil laporan semua outlet via fetch untuk rentang bulan, cek keseimbangan, saldo tidak normal, dan kesinambungan bulan lalu
 // @match        https://*.erzap.com/laporans/neraca_saldo/*
 // @match        https://*.erzap.com/laporans/laporan_buku_besar/*
@@ -15,7 +15,7 @@
   if (window.__ansLoaded) return;
   window.__ansLoaded = true;
 
-  var VERSION = '1.6.5';
+  var VERSION = '1.6.6';
   var TOL = 0.5;
   var CONCURRENCY = 4;
   var KOLOM = ['Awal Debit', 'Awal Kredit', 'Pergerakan Debit', 'Pergerakan Kredit', 'Akhir Debit', 'Akhir Kredit'];
@@ -149,7 +149,19 @@
       '.ans-md{background:#fff;border-radius:10px;width:min(1200px,96vw);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35)}',
       '.ans-mh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#25364d;color:#fff;border-radius:10px 10px 0 0}',
       '.ans-mx{border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}.ans-mx:hover{background:rgba(255,255,255,.18)}',
-      '.ans-mb{padding:12px 16px;overflow:auto}.ans-mb .ans-scroll{max-height:58vh}',
+      '.ans-mb{padding:12px 16px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.ans-mb .ans-scroll{max-height:58vh;overscroll-behavior:contain}',
+      '.ans-mb .ans-t{min-width:640px}.ans-mb .ans-t td{white-space:nowrap}.ans-mb .ans-t td.ans-ket{min-width:180px;white-space:normal;overflow-wrap:anywhere}',
+      '.ans-mh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '@media (max-width:700px){',
+      '.ans-mo{padding:0;align-items:stretch}',
+      '.ans-md{width:100vw;max-height:none;height:100vh;height:100dvh;border-radius:0}',
+      '.ans-mh{border-radius:0;padding:10px 12px;position:sticky;top:0;flex:0 0 auto}',
+      '.ans-mx{font-size:22px;min-width:40px;min-height:40px}',
+      '.ans-mb{padding:10px 12px;flex:1 1 auto;min-height:0}',
+      '.ans-mb .ans-scroll{max-height:calc(100vh - 240px);max-height:calc(100dvh - 240px);min-height:200px}',
+      '.ans-mb .ans-cards{gap:8px}.ans-mb .ans-card{flex:1 1 calc(50% - 8px);padding:8px 10px}.ans-mb .ans-card b{font-size:16px}',
+      '.ans-mb .ans-bar{gap:6px}.ans-mb .ans-bar .ans-btn{height:36px}',
+      '}',
       '.ans-ket{color:#5b6677}'
     ].join('\n');
     var st = document.createElement('style');
@@ -895,6 +907,9 @@
     }
   }
   function tutupBB() {
+    // batalkan pengambilan yang masih jalan, supaya popup tidak muncul lagi setelah ditutup
+    bbSeq++;
+    S.bb = null;
     var m = $('#ans-bbm');
     if (m) { m.remove(); document.body.style.overflow = ''; }
   }
