@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Audit Neraca Saldo
 // @namespace    erzap.auditneracasaldo
-// @version      1.6.6
+// @version      1.6.7
 // @description  Panel Audit Neraca Saldo di bawah Pencarian: ambil laporan semua outlet via fetch untuk rentang bulan, cek keseimbangan, saldo tidak normal, dan kesinambungan bulan lalu
 // @match        https://*.erzap.com/laporans/neraca_saldo/*
 // @match        https://*.erzap.com/laporans/laporan_buku_besar/*
@@ -15,7 +15,7 @@
   if (window.__ansLoaded) return;
   window.__ansLoaded = true;
 
-  var VERSION = '1.6.6';
+  var VERSION = '1.6.7';
   var TOL = 0.5;
   var CONCURRENCY = 4;
   var KOLOM = ['Awal Debit', 'Awal Kredit', 'Pergerakan Debit', 'Pergerakan Kredit', 'Akhir Debit', 'Akhir Kredit'];
@@ -153,6 +153,14 @@
       '.ans-mb .ans-t{min-width:640px}.ans-mb .ans-t td{white-space:nowrap}.ans-mb .ans-t td.ans-ket{min-width:180px;white-space:normal;overflow-wrap:anywhere}',
       '.ans-mh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '@media (max-width:700px){',
+      '#ans-body{padding:10px 8px}',
+      '.ans-ms{flex:1 1 100%}.ans-msb{width:100%;min-width:0;max-width:none}.ans-msp{width:min(320px,calc(100vw - 32px))}',
+      '.ans-bar .ans-dd,.ans-bar .ans-ddb{max-width:100%}.ans-bar{gap:6px}',
+      '.ans-scroll{max-height:70vh;max-height:70dvh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
+      '.ans-t th,.ans-t td{padding:4px 6px;font-size:12px}',
+      '.ans-akun thead th[rowspan],.ans-akun tbody td:first-child{width:120px;min-width:120px;max-width:120px}',
+      '.ans-akun tbody td:first-child{font-size:11.5px;line-height:1.3}',
+      '.ans-keta{font-size:11.5px;padding:8px 10px}',
       '.ans-mo{padding:0;align-items:stretch}',
       '.ans-md{width:100vw;max-height:none;height:100vh;height:100dvh;border-radius:0}',
       '.ans-mh{border-radius:0;padding:10px 12px;position:sticky;top:0;flex:0 0 auto}',
