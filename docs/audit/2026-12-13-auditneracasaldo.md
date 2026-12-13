@@ -2,7 +2,7 @@
 
 - Repo: Lab-sah/Aistim-dev
 - Commit saat audit: 60f532f
-- Versi: `@version` skrip 1.6.6 (`scripts/auditneracasaldo.js`, 1088 baris); temuan 8 ditambahkan setelah laporan pengguna dan diperbaiki di 1.6.7. Manifest N/A (tidak diperiksa)
+- Versi: `@version` skrip 1.6.6 (`scripts/auditneracasaldo.js`, 1088 baris); temuan 8 ditambahkan setelah laporan pengguna dan diperbaiki di 1.6.7; cek akses Buku Besar (temuan 1) dikembalikan di 1.6.8. Manifest N/A (tidak diperiksa)
 - Auditor: Claude (Sonnet 5.5)
 - Ruang lingkup: hanya `scripts/auditneracasaldo.js`: hak akses, logika `audit()`, popup Buku Besar (pengambilan data, siklus hidup, tampilan mobile/desktop), pengisian otomatis halaman Buku Besar dari tautan, titik `innerHTML`, `fetch`. Tidak diperiksa: skrip lain, build Store, privacy policy, kebenaran angka terhadap data ERZAP asli. Checklist Web Store hanya dipakai untuk poin yang menyangkut satu skrip (lihat tabel).
 
@@ -21,7 +21,7 @@
 ## Hasil pemeriksaan
 
 - Akses (`AKSES_JSON`, baris 1017): fitur `auditNeracaSaldo` private; role `pusat` (SURYO, SENTOT) berfitur `*`. Pencocokan nama potongan teks dari `#info_kasir` (baris 1053), sesuai README. JSON salah menutup akses (baris 1043). Tampilan saja, server tetap memeriksa.
-- Panel di halaman Neraca Saldo dan pengisian otomatis di halaman Buku Besar sama-sama melewati `bolehFitur('auditNeracaSaldo')` (baris 981 dan 1070).
+- Panel di halaman Neraca Saldo melewati `bolehFitur('auditNeracaSaldo')`. Pengisian otomatis di halaman Buku Besar (`bukuBesar()`) tidak melewati cek akses sejak 1.6.8 (dikembalikan seperti 1.6.4, lihat temuan 1).
 - `audit()` memeriksa: keseimbangan total debit/kredit (awal, pergerakan, akhir), jumlah akun terhadap baris total, Awal + Pergerakan = Akhir, saldo tidak normal per grup, Saldo Awal = Saldo Akhir bulan lalu (hanya akun neraca; persediaan hanya peringatan), dan akun yang hilang dari bulan lalu. Toleransi 0,5.
 - Data server ke `innerHTML` (baris 439, 654, 665, 902): nilai dari laporan, outlet, dan Buku Besar lewat `esc()`; sisanya string tetap atau angka. Tidak ditemukan data mentah tanpa escape. `bukuBesar()` memakai `textContent` untuk teks dari hash (baris ~985-1010).
 - Tidak ada `eval`, `new Function`, atau `document.write`. `console` hanya `console.error` untuk AKSES_JSON tidak valid.
@@ -32,7 +32,7 @@
 
 | # | Tingkat | Lokasi | Temuan | Status |
 |---|---------|--------|--------|--------|
-| 1 | Rendah | `scripts/auditneracasaldo.js:973-1006` (`bukuBesar()`) | Pengisian otomatis Buku Besar dari tautan `#ans=...` berjalan untuk semua user tanpa cek akses fitur private `auditNeracaSaldo`. Dampak kecil (hanya mengisi dan mengirim form yang memang bisa dibuka user itu). | Diperbaiki (2f7f2d3, PR #194, 1.6.5) |
+| 1 | Rendah | `scripts/auditneracasaldo.js:973-1006` (`bukuBesar()`) | Pengisian otomatis Buku Besar dari tautan `#ans=...` berjalan untuk semua user tanpa cek akses fitur private `auditNeracaSaldo`. Dampak kecil (hanya mengisi dan mengirim form yang memang bisa dibuka user itu). | Diperbaiki di 2f7f2d3 (PR #194, 1.6.5), lalu dikembalikan seperti 1.6.4 atas keputusan pemilik di 1.6.8 (PR #196). Saat ini terbuka dan diterima: pengisian otomatis Buku Besar berjalan untuk semua user |
 | 2 | Rendah | `scripts/auditneracasaldo.js:909-914` (`tutupBB`), `muatBB` | Popup yang ditutup saat data masih dimuat muncul lagi setelah pemuatan selesai, karena `tutupBB()` tidak membatalkan `bbSeq` dan tidak mengosongkan `S.bb`. | Diperbaiki (60f532f, PR #195, 1.6.6); belum diuji di ERZAP asli |
 | 3 | Rendah | `scripts/auditneracasaldo.js:155-170` (CSS popup) | Popup tidak responsif di HP: lebar tetap `min(1200px,96vw)`, tinggi `94vh`, tabel tanpa lebar minimum. | Diperbaiki (60f532f, PR #195, 1.6.6); diuji dengan data contoh di 390px dan 1280px |
 | 4 | Rendah | `scripts/auditneracasaldo.js:48`, `:789` | `num()` membaca tanda `-` atau `(` di mana pun sebagai negatif, sedangkan `pn()` hanya membaca `-`. Aman untuk format `Rp 1,000.00`, rapuh jika format ERZAP berubah. | Terbuka |
