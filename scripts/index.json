@@ -58,7 +58,8 @@
     "labarugiringkasan.js",
     "auditneracasaldo.js",
     "rasiobanding.js",
-    "erzap_audit_laporan.js"
+    "erzap_audit_laporan.js",
+    "hargajualpelanggan.js"
   ],
   "hapus": [
     "pemindahan.js",
