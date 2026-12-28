@@ -1,5 +1,5 @@
 const VERSION = '2.11.1';
-const X_FETCH_ALLOW = ['partdistro.com'];   // host yang boleh diakses lewat jembatan x-fetch
+const X_FETCH_ALLOW = ['partdistro.com', 'track.lacakservis.com'];   // host yang boleh diakses lewat jembatan x-fetch
 
 // ===== KONFIGURASI =====
 // Script dibundel di folder scripts/ (daftar ada di scripts/index.json)
