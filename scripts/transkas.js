@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Transfer Kas/Bank (Dropdown Cari & Format Nominal)
 // @namespace    http://tampermonkey.net/
-// @version      1.7.3
+// @version      1.7.4
 // @description  Halaman Transfer Kas/Bank, Kas Masuk/Keluar, dan Pendapatan Lain (Nominal Rp & Sesudah); Kas Masuk/Keluar (kolom Sesudah, Keterangan wajib diisi, Simpan nonaktif bila saldo minus): kolom Nominal berformat "Rp 3,000" (angka polos yang dikirim saat Rekam/Simpan); saldo sesudah Kas Asal (sebelum - nominal) dan Kas Tujuan (sebelum + nominal) dihitung, dengan info penambahan Kas Tujuan; Simpan dan Rekam diblokir bila saldo Kas Asal minus; tampilan responsive untuk layar sempit; error field wajib hanya muncul saat Simpan ditekan. Fitur diatur lewat AKSES_JSON (admin/private/public).
 // @match        https://*.erzap.com/jurnals/form_transfer_kas_bank*
 // @match        https://*.erzap.com/jurnals/form_transaksi_kas_masuk*
@@ -32,7 +32,7 @@
   // Untuk mengubah akses/fitur: edit JSON di bawah ini lalu simpan script dan muat ulang halaman ERZAP.
   const AKSES_JSON = `{
     "admin": ["SENTOT ARI HANDOKO", "DIMAS", "PUGUH", "MANAJEMEN PUSAT", "SURYO", "CEO TIMORITEL", "SILVI", "WIWIT", "ISA", "ANIK"],
-    "private": ["formatNominal"],
+    "private": ["formatRp"],
     "public": ["responsive", "validasiSimpan", "cekSaldoMinus", "kasMasukKeluar"]
   }`;
 
@@ -112,12 +112,12 @@
   // Didaftarkan di window (capture) dan menghentikan event, supaya format bawaan ERZAP
   // tidak ikut mengubah nilai (itulah penyebab "Rp 300" berubah jadi "Rp 3.00")
   window.addEventListener('input', e => {
-    if (e.target && e.target.id === 'jurnal_nominal' && bolehFitur('formatNominal')) { fmtNominal(e.target); e.stopImmediatePropagation(); }
+    if (e.target && e.target.id === 'jurnal_nominal' && bolehFitur('formatRp')) { fmtNominal(e.target); e.stopImmediatePropagation(); }
     if (e.target && e.target.id === 'jurnal_nominal') hitungSaldoKas();
   }, true);
 
   window.addEventListener('blur', e => {
-    if (e.target && e.target.id === 'jurnal_nominal' && bolehFitur('formatNominal')) { fmtNominal(e.target); e.stopImmediatePropagation(); }
+    if (e.target && e.target.id === 'jurnal_nominal' && bolehFitur('formatRp')) { fmtNominal(e.target); e.stopImmediatePropagation(); }
   }, true);
 
   // Kirim angka mentah saat form disubmit, tombol Simpan, atau tombol Rekam ditekan
@@ -125,7 +125,7 @@
     // Saat diblokir (saldo Kas Asal minus) tidak ada yang terkirim, jadi kolom Nominal tetap berformat
     if (simpanDiblokir()) return;
     const el = nominalEl();
-    if (el && bolehFitur('formatNominal')) el.value = el.dataset.raw || '';
+    if (el && bolehFitur('formatRp')) el.value = el.dataset.raw || '';
   }
 
   const SAVE_SEL = '#bt_simpan,#image_simpan,#simpan_new_produk_simple';
@@ -353,7 +353,7 @@
   function init() {
     injectCss();
     const el = nominalEl();
-    if (el && el.value && bolehFitur('formatNominal')) fmtNominal(el);
+    if (el && el.value && bolehFitur('formatRp')) fmtNominal(el);
     // Dihitung ulang berkala: saldo sebelum berubah saat Kas Asal dipilih, dan script halaman bisa menimpa tampilan
     setInterval(hitungSaldoKas, 300);
     hitungSaldoKas();
@@ -613,7 +613,7 @@
 })();
 
 // ===== Pendapatan Lain: Nominal Rp & Sesudah =====
-// Format Nominal sama dengan formatNominal di Transfer Kas/Bank (dan dijalankan dengan cara yang sama:
+// Format Nominal sama dengan formatRp di Transfer Kas/Bank (dan dijalankan dengan cara yang sama:
 // listener di window capture, angka mentah di dataset.raw, dikirim saat submit / klik Simpan).
 // Berjalan hanya di halaman form_pendapatan_lain_lain. Memakai jQuery dan fungsi halaman (count_kas, currency_formated),
 // jadi script ini harus di @world main.
