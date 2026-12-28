@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         jualpiutang - Potongan Piutang (Jenis Potongan & format Rp)
 // @namespace    claude
-// @version      1.1.0
-// @description  Form Potongan Piutang dan Penyesuaian Piutang ERZAP: (1) Jenis Potongan hanya bisa memilih "Potongan Penjualan" dan "Beban Admin Marketplace"; (2) di form Penyesuaian Piutang, Jenis Penyesuaian hanya bisa memilih "Potongan"; (3) kolom Potongan / Penyesuaian Piutang tampil dengan format "Rp 1,000".
+// @version      1.2.0
+// @description  Form Potongan Piutang dan Penyesuaian Piutang ERZAP: (1) Jenis Potongan hanya bisa memilih "Potongan Penjualan" dan "Beban Admin Marketplace"; (2) di form Penyesuaian Piutang, Jenis Penyesuaian hanya bisa memilih "Potongan"; (3) kolom Potongan / Penyesuaian Piutang tampil dengan format "Rp 1,000". Fitur terpisah: jenisPotongan, jenisPenyesuaian, formatRp (semua private).
 // @match        https://*.erzap.com/penjualans/form_potongan_piutang_usaha/*
 // @match        https://*.erzap.com/penjualans/form_penyesuaian_piutang_usaha/*
 // @run-at       document-idle
@@ -15,7 +15,9 @@
   // ====== HAK AKSES & FITUR (JSON) ======
   // "public"  -> fitur yang boleh dipakai SEMUA user. Kosong = tidak ada fitur untuk umum.
   // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua).
-  //              Nama fitur: potonganPiutang (form Potongan Piutang), penyesuaianPiutang (form Penyesuaian Piutang).
+  //              Nama fitur: jenisPotongan (batasi Jenis Potongan di form Potongan Piutang),
+  //              jenisPenyesuaian (batasi Jenis Penyesuaian di form Penyesuaian Piutang),
+  //              formatRp (kolom Potongan / Penyesuaian tampil "Rp 1,000" di kedua form).
   // "role"    -> "nama" = teks yang dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil),
   //              "fitur" = fitur private yang boleh dipakai role itu.
   // Fitur yang tidak disebut di "public" maupun "private" ditolak.
@@ -23,7 +25,7 @@
   // Jika JSON salah ketik, akses ditutup (tidak ada fitur yang tampil untuk siapa pun).
   const AKSES_JSON = `{
         "public": [],
-        "private": ["potonganPiutang", "penyesuaianPiutang"],
+        "private": ["jenisPotongan", "jenisPenyesuaian", "formatRp"],
         "role": {
           "pusat": {
             "nama": ["SENTOT", "SURYO", "MANAJEMEN PUSAT", "TIMORITEL"],
@@ -67,7 +69,7 @@
   }
 
   // ===== Form Potongan Piutang (form_potongan_piutang_usaha) =====
-  function mulaiPotongan() {
+  function mulaiPotongan(izinJenis, izinRp) {
   /* ---------- 1. Jenis Potongan: hanya opsi tertentu yang bisa dipilih ---------- */
 
   var JENIS_SEL = '#jurnal_jenis_potongan';
@@ -114,6 +116,7 @@
   // Blokir klik pada opsi yang tidak diizinkan; untuk yang diizinkan,
   // pastikan nilai select asli ikut berubah dan event change terpicu.
   document.addEventListener('click', function (e) {
+    if (!izinJenis) return;
     var li = e.target && e.target.closest ? e.target.closest('.trk5-pop li') : null;
     if (!li) return;
     var val = li.getAttribute('data-value');
@@ -192,14 +195,14 @@
     pending = true;
     setTimeout(function () { pending = false; lockJenis(); }, 50);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  if (izinJenis) observer.observe(document.body, { childList: true, subtree: true });
 
-  lockJenis();
-  initRp();
+  if (izinJenis) lockJenis();
+  if (izinRp) initRp();
   }
 
   // ===== Form Penyesuaian Piutang (form_penyesuaian_piutang_usaha) =====
-  function mulaiPenyesuaian() {
+  function mulaiPenyesuaian(izinJenis, izinRp) {
   var PENY_SEL = '#jurnal_jenis_penyesuaian';
   var PENY_ALLOWED = ['', '2']; // '' = Please select, '2' = Potongan
 
@@ -279,6 +282,7 @@
   // Blokir klik pada opsi yang tidak diizinkan; untuk yang diizinkan,
   // samakan select asli dengan pilihan dan picu event change.
   document.addEventListener('click', function (e) {
+    if (!izinJenis) return;
     var li = e.target && e.target.closest ? e.target.closest('.trk5-pop li') : null;
     if (!li) return;
     var pop = li.closest('.trk5-pop');
@@ -370,19 +374,21 @@
     pending = true;
     setTimeout(function () { pending = false; lockAll(); }, 50);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  if (izinJenis) observer.observe(document.body, { childList: true, subtree: true });
 
-  lockAll();
-  initRp();
+  if (izinJenis) lockAll();
+  if (izinRp) initRp();
   }
 
   // Pilih skrip sesuai halaman. Tiap halaman punya fitur akses sendiri.
   function mulai() {
     var p = location.pathname;
     if (p.indexOf('form_potongan_piutang_usaha') !== -1) {
-      if (bolehFitur('potonganPiutang')) mulaiPotongan();
+      var jP = bolehFitur('jenisPotongan'), rP = bolehFitur('formatRp');
+      if (jP || rP) mulaiPotongan(jP, rP);
     } else if (p.indexOf('form_penyesuaian_piutang_usaha') !== -1) {
-      if (bolehFitur('penyesuaianPiutang')) mulaiPenyesuaian();
+      var jS = bolehFitur('jenisPenyesuaian'), rS = bolehFitur('formatRp');
+      if (jS || rS) mulaiPenyesuaian(jS, rS);
     }
   }
 
