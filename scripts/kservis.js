@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis v2
 // @namespace    erzap.wapelanggan
-// @version      2.1.1
-// @description  Ikon WhatsApp di sebelah telp pelanggan dan nama unit di bawah kode SR
+// @version      2.1.2
+// @description  Ikon WhatsApp di sebelah telp pelanggan
 // @match        https://*.erzap.com/servis_elektroniks/*
 // @grant        none
 // ==/UserScript==
@@ -12,11 +12,11 @@
 
   // ====================== HAK AKSES (JSON) ======================
   // public  = semua user. private = hanya role yang punya fitur itu ("*" = semua fitur).
-  // Fitur: ikonWa (ikon WhatsApp telp), namaUnit (nama unit di bawah kode servis).
+  // Fitur: ikonWa (ikon WhatsApp telp).
   // Nama dicocokkan dengan #info_kasir sebagai potongan teks (tanpa membedakan huruf besar/kecil).
   // JSON salah -> akses ditutup. Hanya tampilan, bukan pengamanan.
   const AKSES_JSON = `{
-    "public": ["ikonWa", "namaUnit"],
+    "public": ["ikonWa"],
     "private": [],
     "role": {
       "pusat": {
@@ -131,83 +131,8 @@
     });
   }
 
-  // ---- Nama barang di bawah "Edit Penerimaan" (dibaca dari halaman kode servis) ----
-  const cache = new Map();
-  const antrean = [];
-  let aktif = 0;
-
-  async function ambilBarang(url) {
-    const res = await fetch(url, { credentials: 'same-origin' });
-    if (!res.ok) throw new Error(res.status);
-    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-    const nama = [];
-    const unit = new Set(); // di nota tutup servis, unit berulang di tiap baris sparepart
-    doc.querySelectorAll('table').forEach((tabel) => {
-      if (tabel.querySelector('table') || !tabel.rows.length) return;
-      // Nota tutup servis: nama HP ada di kolom "Unit" ("Nama Barang" berisi sparepart)
-      const judul = [...tabel.rows[0].cells].map((c) => c.textContent.trim());
-      const idx = judul.indexOf(judul.includes('Unit') ? 'Unit' : 'Nama Barang');
-      if (idx < 0) return;
-      [...tabel.rows].slice(1).forEach((r) => {
-        const sel = r.cells[idx];
-        if (!sel) return;
-        // Baris pertama sel = nama barang; setelah <br> = kelengkapan & kondisi
-        const teks = [...sel.childNodes];
-        const br = teks.findIndex((n) => n.nodeName === 'BR');
-        const n = teks.slice(0, br < 0 ? teks.length : br).map((x) => x.textContent).join('').trim();
-        if (!n) return;
-        if (judul[idx] === 'Unit') unit.add(n);
-        else nama.push(n);
-      });
-    });
-    return nama.length ? nama : [...unit];
-  }
-
-  function jalankan() {
-    while (aktif < 4 && antrean.length) {
-      const { url, box } = antrean.shift();
-      aktif++;
-      if (!cache.has(url)) cache.set(url, ambilBarang(url));
-      cache.get(url)
-        .then((daftar) => {
-          // Satu unit satu baris, masing-masing dengan ikon HP
-          if (!daftar.length) { box.textContent = '-'; return; }
-          box.replaceChildren(...daftar.map((n) => {
-            const baris = document.createElement('div');
-            const i = document.createElement('i');
-            i.className = 'fa fa-mobile';
-            i.style.cssText = 'font-size:15px;color:#1c84c6;margin-right:4px;';
-            baris.append(i, n);
-            return baris;
-          }));
-        })
-        .catch(() => { cache.delete(url); box.textContent = '(gagal dimuat)'; })
-        .finally(() => { aktif--; jalankan(); });
-    }
-  }
-
-  function pasangBarang() {
-    document.querySelectorAll('table tbody tr').forEach((tr) => {
-      const links = [...tr.querySelectorAll('a')];
-      // Kalau ada kode garansi (-GR), pakai yang GR (nomor GR terbesar)
-      const noGr = (a) => Number((a.textContent.trim().match(/-GR(\d+)$/) || [0, 0])[1]);
-      const kode = links
-        .filter((a) => /^[A-Z]{2,}\d+-\d+(-[A-Z]+\d+)*$/.test(a.textContent.trim()))
-        .sort((a, b) => noGr(b) - noGr(a))[0];
-      if (!kode || tr.querySelector('.erzap-barang')) return;
-      const box = document.createElement('div');
-      box.className = 'erzap-barang';
-      box.style.cssText = 'margin-top:4px;font-size:11px;font-weight:600;color:#333;line-height:1.3;width:0;min-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;';
-      box.textContent = 'memuat...';
-      kode.closest('td').appendChild(box);
-      antrean.push({ url: kode.href, box });
-    });
-    jalankan();
-  }
-
   function pasangSemua() {
     if (bolehFitur('ikonWa') === true) pasang();
-    if (bolehFitur('namaUnit') === true) pasangBarang();
   }
 
   pasangSemua();
