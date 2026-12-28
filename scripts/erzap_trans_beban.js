@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Trans Beban
 // @namespace    http://tampermonkey.net/
-// @version      1.2.14
+// @version      1.2.15
 // @description  Halaman Transaksi Beban, Kas Masuk, dan Kas Keluar: tabel Informasi Saldo Kas/Bank (saldo sebelum dan sesudah dipotong beban, di form Beban baru); kolom Jumlah / Nominal berformat "Rp 25,000" (angka polos yang dikirim ke server, boleh .00) dan Keterangan wajib diisi sebelum Simpan (Simpan, F2, dan submit diblokir bila ada baris berjumlah yang Keterangan-nya kosong). Tombol Simpan juga nonaktif (redup) bila Jumlah belum diisi, saldo Kas/Bank sebelum 0/minus, saldo sesudah minus, atau saldo belum terbaca. Fitur diatur lewat AKSES_JSON (public/private/role).
 // @match        https://*.erzap.com/jurnals/transaksi_beban*
 // @match        https://*.erzap.com/jurnals/form_transaksi_kas_masuk*
@@ -18,7 +18,7 @@
   window.__erzapBebanInit = true;
 
   // ====== HAK AKSES & FITUR (JSON) ======
-  // "public"  -> fitur yang boleh dipakai SEMUA user yang membuka halaman ini. Nama fitur: formatJumlah (kolom Jumlah/Nominal), wajibKeterangan, infoSaldo (tabel Informasi Saldo Kas/Bank di form Beban baru).
+  // "public"  -> fitur yang boleh dipakai SEMUA user yang membuka halaman ini. Nama fitur: formatRp (kolom Jumlah/Nominal), wajibKeterangan, infoSaldo (tabel Informasi Saldo Kas/Bank di form Beban baru).
   // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua).
   // "role"    -> nama-nama role: "nama" = teks yang dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil,
   //              cukup sebagian nama; isi nama lengkap persis seperti di ERZAP), "fitur" = fitur private yang boleh dipakai role itu.
@@ -28,7 +28,7 @@
   // Untuk mengubah akses/fitur: edit JSON di bawah ini lalu simpan script dan muat ulang halaman ERZAP.
   const AKSES_JSON = `{
     "public": ["wajibKeterangan", "infoSaldo"],
-    "private": ["formatJumlah"],
+    "private": ["formatRp"],
     "role": {
       "pusat": {
         "nama": ["SENTOT", "SURYO", "MANAJEMEN PUSAT"],
@@ -97,7 +97,7 @@
     // Kolom Jumlah per baris (Transaksi Beban) dan kolom Nominal (Kas Masuk / Kas Keluar)
     const SEL = 'input[id^="jurnal_detail"][id$="_debit"], #jurnal_nominal';
     const isJ = t => !!(t && t.matches && t.matches(SEL));
-    const aktif = () => bolehFitur('formatJumlah');
+    const aktif = () => bolehFitur('formatRp');
     const hiddenOf = el => { const h = el.nextElementSibling; return h && h.classList.contains('rp_raw_jumlah') ? h : null; };
 
     // Pecah teks menjadi bagian bulat (ip) dan desimal (dp, null jika tidak ada titik)
