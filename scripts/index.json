@@ -59,7 +59,8 @@
     "auditneracasaldo.js",
     "rasiobanding.js",
     "erzap_audit_laporan.js",
-    "hargajualpelanggan.js"
+    "hargajualpelanggan.js",
+    "kservis.js"
   ],
   "hapus": [
     "pemindahan.js",
