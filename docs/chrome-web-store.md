@@ -3,7 +3,7 @@
 Update otomatis = lewat Web Store (Chrome memperbarui sendiri begitu versi baru disetujui).
 
 1. Naikkan `version` di `manifest.json`, push ke `main`.
-2. Workflow Release membuat `Aistim-dev-store-<versi>.zip` (manifest tanpa `key`/`update_url`, izin hanya Erzap, partdistro, GitHub (+ CRM `*.aistim.icu` sebagai izin opsional yang diminta lewat popup), tanpa `activeTab`;
+2. Workflow Release membuat `Aistim-dev-store-<versi>.zip` (manifest tanpa `key`/`update_url`, izin hanya Erzap, partdistro, track.lacakservis.com, GitHub (+ CRM `*.aistim.icu` sebagai izin opsional yang diminta lewat popup), tanpa `activeTab`;
    `content.js` tanpa fallback inject `<script>` yang tidak diizinkan Web Store).
 3. Unggah zip itu di Dashboard -> Paket -> "Upload paket baru" -> kirim untuk review.
    Teks listing, single purpose, justifikasi izin, dan pengungkapan data ada di `docs/listing-web-store.md`; Board dijelaskan di `docs/board.md`.
