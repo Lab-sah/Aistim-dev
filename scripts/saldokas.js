@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Lihat Saldo Sistem (Hitung Saldo Kas)
 // @namespace    https://trial.erzap.com/
-// @version      1.15.2
+// @version      1.15.3
 // @description  Menambahkan tombol "Lihat saldo sistem" di sebelah kolom saldo (default: Kas Brankas) pada halaman Hitung Saldo Kas. Saldo diambil dari halaman Lihat Saldo untuk outlet yang dipilih dan hanya ditampilkan di samping tombol (TIDAK dimasukkan ke input). Script TIDAK menekan tombol Simpan.
 // @match        https://*.erzap.com/perkiraans/hitung_saldo_kas/*
 // @run-at       document-idle
@@ -38,8 +38,8 @@
   // dan muat ulang halaman ERZAP.
   const AKSES_JSON = `{
     "admin": ["SENTOT ARI HANDOKO", "DIMAS", "PUGUH", "MANAJEMEN PUSAT", "SURYO", "CEO TIMORITEL", "SILVI", "WIWIT", "ISA", "ANIK"],
-    "private": ["lihatSaldo"],
-    "public": ["edit", "sembunyi", "formatRp"]
+    "private": ["lihatSaldo", "formatRp"],
+    "public": ["edit", "sembunyi"]
   }`;
   // ========================
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Smart Repair v2 - Format Rp & Jumlah angka saja
 // @namespace    devtim-lab
-// @version      2.8.2
+// @version      2.8.3
 // @description  Harga Jual Servis, Harga Pokok Servis, Harga, Harga Penyesuaian, Diskon, Ongkos Kirim, Potongan, dan Uang Muka tampil Rp 2,000.00 tetapi tetap dibaca angka murni oleh aplikasi. Kolom Jumlah hanya angka dan titik desimal. Tanggal Selesai di popup Pengambilan Servis otomatis hari ini. Pembayaran hanya tampil untuk Rawat Inap. Tanda * merah pada Bukti Pembayaran.
 // @match        https://*.erzap.com/servis_elektroniks/*
 // @world        main
@@ -22,8 +22,8 @@
   // Catatan: ini hanya pengaturan tampilan di browser, BUKAN pengamanan.
   // Jika JSON salah ketik, akses ditutup (tidak ada fitur yang tampil untuk siapa pun).
   const AKSES_JSON = `{
-        "public": ["formatRp"],
-        "private": [],
+        "public": [],
+        "private": ["formatRp"],
         "role": {
           "pusat": {
             "nama": ["SENTOT", "SURYO", "MANAJEMEN PUSAT", "TIMORITEL"],
