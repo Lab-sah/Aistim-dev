@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         ERZAP - Data Deposit Pelanggan
 // @namespace    http://tampermonkey.net/
-// @version      1.3.1
-// @description  Pengurangan Deposit: tombol Proses nonaktif bila Nominal lebih besar dari Total Deposit. Penambahan Deposit: tombol Proses nonaktif bila Nominal 0 atau kosong. Nominal otomatis berformat Rp 1,000.00
+// @version      1.4.0
+// @description  Pengurangan Deposit: tombol Proses nonaktif bila Nominal lebih besar dari Total Deposit. Penambahan Deposit: tombol Proses nonaktif bila Nominal 0 atau kosong. Nominal otomatis berformat Rp 1,000.00. Fitur terpisah: penguranganDeposit, penambahanDeposit, formatRp (semua private).
 // @match        https://*.erzap.com/pelanggans/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
 // @run-at       document-idle
@@ -17,7 +17,7 @@
 
   // ====== HAK AKSES & FITUR (JSON) ======
   // "public"  -> fitur yang boleh dipakai SEMUA user yang membuka halaman ini.
-  // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua). Nama fitur: penguranganDeposit, penambahanDeposit.
+  // "private" -> fitur yang HANYA boleh dipakai role yang punya fitur itu (atau "*" = semua). Nama fitur: penguranganDeposit, penambahanDeposit (aturan tombol Proses), formatRp (Nominal berformat Rp 1,000.00).
   // "role"    -> nama-nama role: "nama" = teks yang dicocokkan dengan #info_kasir (tanpa membedakan huruf besar/kecil,
   //              cukup sebagian nama; isi nama lengkap persis seperti di ERZAP), "fitur" = fitur private yang boleh dipakai role itu.
   // Fitur yang tidak disebut di "public" maupun "private" ditolak.
@@ -26,7 +26,7 @@
   // Untuk mengubah akses/fitur: edit JSON di bawah ini lalu simpan script dan muat ulang halaman ERZAP.
   const AKSES_JSON = `{
     "public": [],
-    "private": ["penguranganDeposit", "penambahanDeposit"],
+    "private": ["penguranganDeposit", "penambahanDeposit", "formatRp"],
     "role": {
       "pusat": {
         "nama": ["SENTOT", "SURYO", "MANAJEMEN PUSAT"],
@@ -209,12 +209,16 @@
   setInterval(() => {
     const open = getOpenModalMode();
     if (!open) return;
-    if (!bolehFitur(open.mode === 'pengurangan' ? 'penguranganDeposit' : 'penambahanDeposit')) return;
+    const izinAturan = bolehFitur(open.mode === 'pengurangan' ? 'penguranganDeposit' : 'penambahanDeposit');
+    const izinFormat = bolehFitur('formatRp');
+    if (!izinAturan && !izinFormat) return;
     const nom = findField(open.modal, 'Nominal');
     const btn = findProsesButton(open.modal);
     if (!nom || !btn) return;
-    formatNominalField(nom);
-    bindOnce(nom, btn);
-    applyRule(nom, btn, open.mode, false);
+    if (izinFormat) formatNominalField(nom);
+    if (izinAturan) {
+      bindOnce(nom, btn);
+      applyRule(nom, btn, open.mode, false);
+    }
   }, 300);
 })();
