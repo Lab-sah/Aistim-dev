@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis v2
 // @namespace    erzap.wapelanggan
-// @version      2.0.2
+// @version      2.0.3
 // @description  Ikon WhatsApp di sebelah telp pelanggan dan nama unit di bawah kode SR
 // @match        https://*.erzap.com/servis_elektroniks/*
 // @grant        none
@@ -146,7 +146,7 @@
       if (tabel.querySelector('table') || !tabel.rows.length) return;
       // Nota tutup servis: nama HP ada di kolom "Unit" ("Nama Barang" berisi sparepart)
       const judul = [...tabel.rows[0].cells].map((c) => c.textContent.trim());
-      const idx = judul.indexOf(judul.includes('Unit') && judul.includes('Nama Barang') ? 'Unit' : 'Nama Barang');
+      const idx = judul.indexOf(judul.includes('Unit') ? 'Unit' : 'Nama Barang');
       if (idx < 0) return;
       [...tabel.rows].slice(1).forEach((r) => {
         const sel = r.cells[idx];
