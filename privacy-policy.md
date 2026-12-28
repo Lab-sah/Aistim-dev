@@ -41,8 +41,7 @@ Ekstensi melakukan permintaan jaringan berikut:
 |---|---|---|
 | `raw.githubusercontent.com` dan `api.github.com` (repositori Aistim-dev) | Permintaan untuk mengambil daftar dan kode script, serta pemeriksaan versi rilis. Permintaan ini membawa alamat IP dan data standar browser, seperti pada setiap kunjungan web. | Sinkronisasi script dan pemeriksaan pembaruan. |
 | Halaman `*.erzap.com` yang sedang Anda buka | Permintaan yang dibuat script di halaman itu, dengan sesi login Anda sendiri, sama seperti jika Anda melakukannya secara manual. | Fitur kerja di ERZAP, misalnya mengisi atau menyimpan koreksi stok. |
-| `partdistro.com` | Hanya permintaan dari halaman ERZAP yang lewat jembatan `x-fetch`. Jembatan ini hanya melayani `partdistro.com` dan `track.lacakservis.com`. | Mengambil data nota dari web untuk ditampilkan di ERZAP. |
-| `track.lacakservis.com` | Hanya permintaan dari halaman Kelola Servis ERZAP yang lewat jembatan `x-fetch`, berisi kode servis dan tanggal terima. | Membaca status servis untuk ditampilkan di daftar Kelola Servis. |
+| `partdistro.com` | Hanya permintaan dari halaman ERZAP yang lewat jembatan `x-fetch`. Jembatan ini hanya melayani `partdistro.com`. | Mengambil data nota dari web untuk ditampilkan di ERZAP. |
 | `*.aistim.icu` (CRM Aistim) | Permintaan yang dibuat script CRM saat Anda memakai halamannya. | Fitur di situs CRM. Izin ke situs ini diminta secara terpisah lewat popup dan bersifat opsional. |
 
 Ekstensi tidak membawa data pribadi Anda dalam permintaan ke layanan pengembang selain yang Anda kirim sendiri lewat halaman tersebut. Fitur Board melakukan permintaan tambahan yang dirinci di poin 5.
