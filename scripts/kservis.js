@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Kelola Servis v2
 // @namespace    erzap.wapelanggan
-// @version      2.0.0
+// @version      2.0.1
 // @description  Ikon WhatsApp di sebelah telp pelanggan dan nama unit di bawah kode SR, status di bawah Proses Servis
 // @match        https://*.erzap.com/servis_elektroniks/*
 // @grant        GM_xmlhttpRequest
@@ -10,6 +10,61 @@
 
 (function () {
   'use strict';
+
+  // ====================== HAK AKSES (JSON) ======================
+  // public  = semua user. private = hanya role yang punya fitur itu ("*" = semua fitur).
+  // Fitur: ikonWa (ikon WhatsApp telp), namaUnit (nama unit di bawah kode servis),
+  //        statusServis (status Lacak Servis di bawah Proses Servis).
+  // Nama dicocokkan dengan #info_kasir sebagai potongan teks (tanpa membedakan huruf besar/kecil).
+  // JSON salah -> akses ditutup. Hanya tampilan, bukan pengamanan.
+  const AKSES_JSON = `{
+    "public": ["ikonWa", "namaUnit", "statusServis"],
+    "private": [],
+    "role": {
+      "pusat": {
+        "nama": ["SENTOT", "SURYO"],
+        "fitur": ["*"]
+      }
+    }
+  }`;
+
+  function bacaAkses() {
+    try {
+      const a = JSON.parse(AKSES_JSON) || {};
+      const role = a.role && typeof a.role === 'object' ? a.role : {};
+      return {
+        pub: Array.isArray(a.public) ? a.public.map(String) : [],
+        role: Object.keys(role).map((k) => {
+          const r = role[k] || {};
+          return {
+            nama: Array.isArray(r.nama) ? r.nama.map(String) : [],
+            fitur: Array.isArray(r.fitur) ? r.fitur.map(String) : [],
+          };
+        }),
+      };
+    } catch (err) {
+      console.error('[kservis.js] AKSES_JSON tidak valid -> akses ditutup:', err.message);
+      return { pub: [], role: [] };
+    }
+  }
+
+  const rapihNama = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // true = boleh, false = tidak boleh, null = nama user belum terbaca.
+  // Role dicocokkan urut dari atas; role pertama yang namanya cocok yang menentukan.
+  function bolehFitur(fitur) {
+    const ak = bacaAkses();
+    if (ak.pub.indexOf(fitur) !== -1) return true;
+    const el = document.getElementById('info_kasir');
+    const nama = el ? rapihNama(el.textContent) : '';
+    if (!nama) return null;
+    for (const r of ak.role) {
+      const cocok = r.nama.some((u) => { u = rapihNama(u); return u !== '' && nama.indexOf(u) !== -1; });
+      if (cocok) return r.fitur.indexOf('*') !== -1 || r.fitur.indexOf(fitur) !== -1;
+    }
+    return false;
+  }
+
   const POLA = /(?:\+?62|0|8)[\d .-]{7,16}\d/g;
 
   function nomorWa(t) {
@@ -242,9 +297,9 @@
   }
 
   function pasangSemua() {
-    pasang();
-    pasangBarang();
-    pasangStatus();
+    if (bolehFitur('ikonWa') === true) pasang();
+    if (bolehFitur('namaUnit') === true) pasangBarang();
+    if (bolehFitur('statusServis') === true) pasangStatus();
   }
 
   pasangSemua();
