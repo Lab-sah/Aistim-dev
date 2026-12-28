@@ -64,8 +64,7 @@ Tempel di kolom justifikasi masing-masing izin:
 | `userScripts` | Mendaftarkan script bantu ERZAP dan CRM agar berjalan hanya di halaman yang cocok dengan aturan tiap script. Pengguna harus menyalakan "Izinkan skrip pengguna" sendiri. |
 | `alarms` | Menjalankan sinkronisasi daftar script secara berkala (sekitar tiap 1 menit). |
 | `https://*.erzap.com/*` | Script bantu dan content script bekerja di halaman ERZAP. Inilah fungsi utama ekstensi. |
-| `https://partdistro.com/*` | Jembatan `x-fetch` mengambil data nota dari web untuk ditampilkan di ERZAP. |
-| `https://track.lacakservis.com/*` | Jembatan `x-fetch` membaca status servis (Lacak Servis) untuk ditampilkan di daftar Kelola Servis ERZAP. Hanya `partdistro.com` dan host ini yang diizinkan. |
+| `https://partdistro.com/*` | Jembatan `x-fetch` mengambil data nota dari web untuk ditampilkan di ERZAP. Hanya host ini yang diizinkan. |
 | `https://raw.githubusercontent.com/*` dan `https://api.github.com/*` | Mengambil daftar dan kode script dari repositori proyek, memeriksa rilis terbaru, dan membaca data Board (menu bersama dan kutipan) yang hanya ditampilkan sebagai teks. Permintaan hanya membaca, tanpa token. |
 | `https://*.aistim.icu/*` (opsional) | Hanya diminta bila pengguna ingin memakai script CRM, lewat tombol Izinkan di popup. Bisa ditolak. |
 | Penggantian tab baru (`chrome_url_overrides`) | Menampilkan Board sebagai tab baru. Pengguna dapat mematikannya dari popup; saat mati tab baru dialihkan ke halaman kosong. |
