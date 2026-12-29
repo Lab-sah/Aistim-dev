@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.31.0
+// @version      1.32.0
 // @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Data Retur Pembelian, Data Retur Penjualan, Data Pesanan Pembelian, Data Pesanan Penjualan, Cek Saldo Kasir, LOG Hitung Kas) dan tombol Detail (popup) di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -17,7 +17,7 @@
     if (location.pathname !== '/') return;
     if (window.__aistimHome) return;
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.31.0 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.32.0 aktif di ' + location.pathname);
 
     const rapih = (t) => (t || '').replace(/\s+/g, ' ').trim();
 
@@ -155,13 +155,10 @@
       }, true);
     }
 
-    // ====== TOMBOL DETAIL DI KARTU DASHBOARD (dari detailtransaksi.user.js v1.58.0) ======
+    // ====== TOMBOL DETAIL DI KARTU DASHBOARD (dari detailtransaksi.user.js v1.68.0) ======
     if (bolehFitur('detailKartu')) {
-    const VERSI = '1.58.0'; // versi asal detailtransaksi.user.js
-
+      const VERSI = '1.68.0'; // versi asal detailtransaksi.user.js
       const LINK = 'a[href*="table_data_transaksi_hari_ini"][href*="target=0"]';
-
-      // CSS responsif untuk halaman di dalam panel
       const CSS = `
         html, body { min-width: 0 !important; }
         .wrapper, .container, #container { width: auto !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; }
@@ -198,8 +195,6 @@
           .thi_wrap tbody tr::after { content: ''; order: -1; width: 100%; }
         }
       `;
-
-      // desktop: hanya isi tabel yang di-scroll, ringkasan dan tab tetap di tempat
       function aturScroll(frame) {
         const w = frame.contentWindow;
         const d = w.document;
@@ -216,7 +211,6 @@
             box.style.overflow = 'auto';
           }
         };
-        // halaman asli memuat baris berikutnya saat window di-scroll, jadi teruskan sinyalnya
         d.addEventListener('scroll', e => {
           const b = e.target;
           if (b.classList && b.classList.contains('thi_tabel_bungkus') && b.scrollTop + b.clientHeight >= b.scrollHeight - 120) {
@@ -228,8 +222,6 @@
         new w.MutationObserver(fit).observe(d.body, { childList: true, subtree: true });
         fit();
       }
-
-      // tab Riwayat (daftar transaksi) dan Analisa (angka dari halaman yang sama)
       function pasangTab(ov) {
         const box = ov.querySelector('#dt-box');
         const frame = ov.querySelector('#dt-frame');
@@ -250,7 +242,6 @@
         box.insertBefore(bar, frame);
         box.insertBefore(isi, frame);
         frame.style.cssText = 'width:100%;height:100%;border:0;display:block';
-
         function el(tag, css, teks) {
           const e = document.createElement(tag);
           e.style.cssText = css || '';
@@ -259,14 +250,11 @@
         }
         const angka = t => Math.abs(parseFloat(String(t).replace(/[^0-9.-]/g, '')) || 0);
         const teks = (root, sel) => (root.querySelector(sel)?.textContent || '').replace(/\s+/g, ' ').trim();
-
         function panel(judul, data, warna, onPilih) {
           const p = el('div', 'border:1px solid #ddd;border-radius:6px;padding:12px;min-width:0');
           p.appendChild(el('div', 'font-weight:700;font-size:15px;margin-bottom:10px', judul));
-          // gabungan "N lainnya" tidak ikut jadi skala, supaya batang outlet tetap terbaca
           const lain = d => /lainnya$/i.test(d.nama);
           const max = Math.max(1, ...data.filter(d => !lain(d)).map(d => angka(d.nilai)));
-          // tampil 15 dulu, sisanya dimuat saat di-scroll sampai mentok bawah
           let jumlah = 0;
           const sisa = el('div', 'color:#3498d4;text-align:center;font-size:12px');
           p.appendChild(sisa);
@@ -293,16 +281,18 @@
           p.tambah();
           return p;
         }
-
+      async function ambilTeks(url, query) {
+        const r = await fetch(url + '?' + query, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/plain, */*; q=0.01' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }
         let aktif = 0; // sub-tab grafik yang sedang dipilih
         let semua = null; // hasil hitung semua outlet
-        // Analisis ERZAP hanya memberi 5 outlet teratas, jadi semua outlet dijumlahkan dari daftar transaksi
         const JEDA_OUTLET = 1000; // jeda antar permintaan data outlet (milidetik)
         async function ambilTransaksi(lapor, idOutlet, batal) {
-          const w = frame.contentWindow;
-          const d = w.document;
-          const $ = w.jQuery;
-          let dasar = $('#thi_form').serialize();
+          const d = frame.contentDocument;
+          const form = d.getElementById('thi_form');
+          let dasar = form ? new URLSearchParams(new FormData(form)).toString() : '';
           if (idOutlet) {
             const p = new URLSearchParams(dasar);
             p.set('filter[outlet]', idOutlet);
@@ -312,7 +302,6 @@
           const akhirHalaman = {};
           d.querySelectorAll('.thi_pane').forEach(p => {
             const flag = p.id.replace('thi_pane_', '');
-            // jumlah baris per outlet belum diketahui: mulai dari 1 halaman, lanjut selama masih penuh
             const halaman = idOutlet ? 1 : Math.ceil((parseInt(p.dataset.total, 10) || 0) / 100);
             akhirHalaman[flag] = Math.max(1, halaman);
             for (let page = 1; page <= akhirHalaman[flag]; page++) antre.push({ flag, page });
@@ -324,7 +313,7 @@
             while (antre.length) {
               if (batal && batal()) return;
               const { flag, page } = antre.shift();
-              const ambil = () => $.ajax({ url: '/main/table_data_transaksi_hari_ini/new', method: 'GET', dataType: 'text', data: dasar + '&flag=' + flag + '&page=' + page });
+              const ambil = () => ambilTeks('/main/table_data_transaksi_hari_ini/new', dasar + '&flag=' + flag + '&page=' + page);
               let html;
               try { html = await ambil(); } catch (e) { await new Promise(r => setTimeout(r, JEDA_OUTLET * 4)); html = await ambil(); }
               const t = document.createElement('template');
@@ -339,7 +328,6 @@
                   nilai: (uang[1] ? -1 : 1) * parseFloat(uang[2].replace(/,/g, ''))
                 });
               });
-              // transaksi baru menggeser yang lama ke halaman berikutnya, jadi lanjut selama halaman terakhir masih penuh
               if (page === akhirHalaman[flag] && t.content.querySelectorAll('tr').length >= 100) {
                 antre.push({ flag, page: ++akhirHalaman[flag] });
                 total++;
@@ -349,12 +337,9 @@
             }
           }
           await pekerja(); // satu permintaan sekali jalan, supaya tidak kena limit request
-          // dihentikan: jangan kembalikan (dan jangan simpan) data yang baru sebagian
           if (batal && batal()) throw new Error('dibatalkan');
           return [...baris.values()];
         }
-
-        // satu kali ambil, dipakai bersama oleh kedua tab
         function dataTransaksi(lapor) {
           pelapor = lapor;
           if (!janji) {
@@ -365,9 +350,7 @@
           }
           return janji;
         }
-
         const rp = n => (n < 0 ? '-' : '') + 'Rp ' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
         async function hitungSemuaOutlet(lapor) {
           const baris = await dataTransaksi(lapor);
           const outlet = {};
@@ -384,9 +367,6 @@
             ket: (bersih ? (o.nilai / bersih * 100).toFixed(1) : '0.0') + '% dari total bersih, ' + o.jumlah.toLocaleString('en-US') + ' transaksi'
           }));
         }
-
-        // Daftar outlet berceklis (bisa dicari). Halaman ERZAP membatalkan klik pada <select> bawaan,
-        // jadi dibuat sendiri. Data baru diambil setelah tombol Tampilkan diklik.
         function pilihOutlet(daftarOutlet, terpilih, onTerapkan) {
           const MAKS = 5;
           let tanda = terpilih.slice();
@@ -405,7 +385,6 @@
           bawah.append(hitung, hapus, terap);
           panel.append(cari, daftar, bawah);
           wadah.append(tombol, panel);
-
           const nama = id => (daftarOutlet.find(o => o.id === id) || {}).nama || id;
           const judul = () => {
             tombol.textContent = (!tanda.length ? 'Pilih outlet...' : tanda.length === 1 ? nama(tanda[0]) : tanda.length + ' outlet dipilih') + '  \u25BE';
@@ -419,7 +398,6 @@
               const cek = el('input', 'margin:0;width:15px;height:15px;flex:0 0 auto');
               cek.type = 'checkbox';
               cek.checked = tanda.includes(o.id);
-              // "Semua outlet" berdiri sendiri, tidak digabung dengan outlet lain
               cek.disabled = !cek.checked && o.id !== 'semua' && tanda.filter(x => x !== 'semua').length >= MAKS;
               cek.addEventListener('change', () => {
                 if (!cek.checked) tanda = tanda.filter(x => x !== o.id);
@@ -453,8 +431,6 @@
           judul();
           return wadah;
         }
-
-        // grafik kolom: total bersih (penjualan + servis - retur) per jam, bisa membandingkan beberapa outlet.
         async function gambarWaktu() {
           let doc = null;
           try { doc = frame.contentDocument; } catch (e) {}
@@ -465,12 +441,21 @@
           waktu.textContent = 'Memuat daftar outlet...';
           const daftarOutlet = [{ id: 'semua', nama: 'Semua outlet (lebih lama)' }];
           try {
-            const html = await frame.contentWindow.jQuery.ajax({ url: '/outlets/list_nama_outlet/new', dataType: 'text', data: { exclude: '', term: '', scope: '' } });
+            let baris = doc.querySelectorAll('.data_outlet');
+            if (!baris.length) {
             const t = document.createElement('template');
-            t.innerHTML = html;
-            t.content.querySelectorAll('.data_outlet').forEach(tr => daftarOutlet.push({ id: tr.dataset.idoutlet, nama: tr.dataset.nama }));
+            t.innerHTML = await ambilTeks('/outlets/list_nama_outlet/new', 'exclude=&term=&scope=');
+            baris = t.content.querySelectorAll('.data_outlet');
+          }
+        const sudah = new Set();
+        baris.forEach(tr => {
+            const id = tr.dataset.idoutlet;
+            if (!id || sudah.has(id)) return;
+            sudah.add(id);
+            daftarOutlet.push({ id, nama: tr.dataset.nama });
+          });
           } catch (e) {
-            waktu.textContent = 'Daftar outlet gagal dimuat, buka ulang tab Grafik.';
+          waktu.textContent = 'Daftar outlet gagal dimuat (' + e.message + '), buka ulang tab Grafik.';
             return;
           }
           const dariDaftar = !!namaDipilih;
@@ -479,7 +464,6 @@
             if (cocok) outletGrafik = [cocok.id];
             namaDipilih = '';
           }
-
           const WARNA = ['#3498d4', '#f39c12', '#27ae60', '#9b59b6', '#e74c3c'];
           const nama = id => id === 'semua' ? 'Semua outlet' : (daftarOutlet.find(o => o.id === id) || {}).nama || id;
           const ringkas = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + ' jt' : Math.round(n / 1e3) + ' rb';
@@ -495,7 +479,6 @@
             setSedang(false);
             tempat.textContent = 'Dihentikan. Buka daftar outlet lalu klik Tampilkan untuk mengambil lagi.';
           });
-          // tabel nilai per jam, nilai tertinggi tiap jam diberi latar hijau
           const tabel = el('div', 'overflow:auto;flex:0 1 auto;min-height:132px;max-height:36%;margin-top:10px'); // gulir atas-bawah hanya di tabel
           function buatTabel(ids, deretData, awal, akhir) {
             const jamKe = [];
@@ -511,7 +494,6 @@
             const tertinggi = jamKe.map(h => Math.max(...deretData.map(d => (d.jam[h] || { nilai: 0 }).nilai)));
             deretData.forEach((d, i) => {
               const tr = el('tr', '');
-              // kolom Outlet tetap terlihat saat tabel digeser
               const judul = sel('td', '', 'text-align:left;font-weight:600;position:sticky;left:0;z-index:1;background:#fff');
               judul.append(el('span', 'display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:' + WARNA[i]), document.createTextNode(nama(ids[i])));
               tr.appendChild(judul);
@@ -525,7 +507,6 @@
             });
             tabel.appendChild(t);
           }
-
           function lukis(ids, data) {
             const semuaJam = data.flat().map(x => x.jam).filter(h => !isNaN(h));
             info.textContent = '';
@@ -551,12 +532,10 @@
             });
             const status = frame.contentDocument.getElementById('thi_status');
             if (status && status.value) info.appendChild(el('span', 'color:#888', '(hanya status ' + status.options[status.selectedIndex].text + ')'));
-
             const max = Math.max(1, ...deretData.flatMap(d => Object.values(d.jam).map(j => j.nilai)));
             const n = ids.length;
             const deret = el('div', 'display:flex;align-items:flex-end;gap:0;height:100%;min-width:' + (akhir - awal + 1) * (n === 1 ? 48 : n <= 3 ? n * 32 + 14 : n * 24 + 14) + 'px');
             for (let h = awal; h <= akhir; h++) {
-              // garis pembatas antar jam
               const kolom = el('div', 'flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;border-right:1px solid #dde3e8' + (h === awal ? ';border-left:1px solid #dde3e8' : ''));
               const area = el('div', 'flex:1;width:100%;min-height:0;display:flex;align-items:stretch;justify-content:center;gap:2px;padding:0 6px;box-sizing:border-box;border-bottom:2px solid #9bb8cc'); // garis dasar tersambung antar kolom
               let trx = 0;
@@ -565,7 +544,6 @@
                 trx += j.jumlah;
                 const satu = el('div', 'flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center');
                 satu.title = nama(ids[i]) + '\nJam ' + h + ':00, ' + rp(j.nilai) + ', ' + j.jumlah + ' transaksi';
-                // makin banyak outlet, angka makin kecil; 4-5 outlet tanpa "jt" supaya tidak bertumpuk
                 satu.appendChild(el('div', 'font-size:' + (n <= 2 ? 11 : n === 3 ? 9 : 8) + 'px;font-weight:700;white-space:nowrap;letter-spacing:-.2px', n > 3 ? ringkas(j.nilai).replace(' jt', '') : ringkas(j.nilai)));
                 satu.appendChild(el('div', 'width:' + (n === 1 ? 80 : 100) + '%;flex:0 0 auto;border-radius:4px 4px 0 0;background:' + WARNA[i] + ';height:' + Math.max(0, j.nilai / max * 90) + '%'));
                 area.appendChild(satu);
@@ -578,7 +556,6 @@
             tempat.appendChild(deret);
             if (n >= 2) buatTabel(ids, deretData, awal, akhir);
           }
-
           async function pindai(ids) {
             outletGrafik = ids;
             const nomor = ++urutan;
@@ -592,7 +569,6 @@
             }
             setSedang(true);
             const data = [];
-            // progress bar untuk seluruh outlet yang dipilih
             const teks = el('div', 'margin-bottom:6px;color:#555');
             const jalur = el('div', 'height:12px;background:#eef1f4;border-radius:6px;overflow:hidden');
             const isi = el('div', 'height:100%;width:0;background:#3498d4;border-radius:6px;transition:width .3s');
@@ -607,7 +583,6 @@
                 const lapor = (n, total) => {
                   if (batal()) return;
                   teks.textContent = 'Mengambil data ' + nama(id) + ' (' + (i + 1) + ' dari ' + ids.length + '), halaman ' + n + '/' + total + '...';
-                  // jumlah halaman bisa bertambah saat ada transaksi baru, bar tidak boleh mundur
                   persen = Math.max(persen, Math.floor((i + (total > 0 ? n / total : 0)) / ids.length * 100));
                   isi.style.width = persen + '%';
                   angka.textContent = persen + '%';
@@ -633,21 +608,16 @@
               tempat.textContent = 'Gagal mengambil data, klik Tampilkan lagi.';
             }
           }
-
           atas.append(el('div', 'font-weight:700;font-size:15px', 'Total Bersih per Jam'), pilihOutlet(daftarOutlet, outletGrafik, pindai), stop);
           waktu.textContent = '';
-          // susunan kolom: grafik mengisi sisa tinggi, walau keterangan outlet lebih dari satu baris
           const susun = el('div', 'display:flex;flex-direction:column;height:100%');
           susun.append(atas, info, tempat, tabel);
           waktu.appendChild(susun);
           if (outletGrafik.length) {
-            // langsung tampil bila datang dari Per Outlet atau datanya sudah tersimpan
             if (dariDaftar || outletGrafik.every(id => (id === 'semua' ? janji : perOutletCache.has(id)))) pindai(outletGrafik);
             else tempat.textContent = 'Buka daftar outlet lalu klik Tampilkan.';
           }
         }
-
-        // Per Outlet: mentok bawah memuat outlet berikutnya (atau mengambil semua outlet dulu)
         function muatOutlet(e) {
           const gulir = grafik;
           if (e.type === 'wheel' && e.deltaY <= 0) return;
@@ -656,14 +626,11 @@
           if (!p || p.style.display === 'none') return;
           if (p.adaLagi()) return p.tambah();
           const tombol = p.querySelector('button');
-          // tombol yang sedang gagal / berjalan tidak dipicu otomatis
           if (tombol && !tombol.dataset.dihentikan && tombol.textContent === 'Tampilkan semua outlet') tombol.click();
         }
-
         function tombolSemuaOutlet(isiPanel) {
           const b = el('button', 'padding:7px 16px;border:0;border-radius:5px;background:#3498d4;color:#fff;cursor:pointer;font-weight:600', 'Tampilkan semua outlet');
           b.type = 'button';
-          // progress bar selama pengambilan data
           const proses = el('div', 'display:none;margin-top:8px');
           const jalur = el('div', 'height:12px;background:#eef1f4;border-radius:6px;overflow:hidden');
           const isi = el('div', 'height:100%;width:0;background:#3498d4;border-radius:6px;transition:width .3s');
@@ -672,7 +639,6 @@
           proses.append(jalur, teks);
           let persen = 0;
           const maju = (n, total) => {
-            // jumlah halaman bisa bertambah saat ada transaksi baru, bar tidak boleh mundur
             persen = Math.max(persen, Math.floor(n / total * 100));
             isi.style.width = persen + '%';
             teks.textContent = persen + '% (halaman ' + n + ' dari ' + total + ')';
@@ -718,7 +684,6 @@
           });
           isiPanel.append(b, proses);
         }
-
         function gambar() {
           grafik.textContent = '';
           let doc = null;
@@ -737,7 +702,6 @@
           })).filter(d => warna[d.nama.toUpperCase()]);
           ringkas.forEach(d => { d.warna = warna[d.nama.toUpperCase()]; });
           daftar.push(['Ringkasan Hari Ini', panel('Ringkasan Hari Ini', ringkas, '#3498d4')]);
-          // panel Analisis bisa dipindah ke body oleh halaman, jadi cari di seluruh dokumen
           doc.querySelectorAll('#thi_modal_analisis .thi_panel').forEach(pn => {
             const data = [...pn.querySelectorAll('.thi_kelompok')].map(k => ({
               nama: teks(k, '.thi_kelompok_nama'),
@@ -754,7 +718,6 @@
             if (perOutlet && !semua) tombolSemuaOutlet(isiPanel);
             daftar.push([judul, isiPanel]);
           });
-
           waktu.textContent = '';
           daftar.push(['Grafik', waktu]); // grafik per jam, di sebelah Per Metode Pembayaran
           const deret = el('div', 'display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-14px;z-index:6;background:#fff;margin:-14px -14px 4px;padding:14px 14px 8px'); // tombol sub-tab tetap di atas saat digulir
@@ -780,7 +743,6 @@
           grafik.append(deret, wadah);
           buka(aktif < daftar.length ? aktif : 0);
         }
-
         isi.append(frame, grafik);
         grafik.addEventListener('scroll', muatOutlet);
         grafik.addEventListener('wheel', muatOutlet, { passive: true });
@@ -807,8 +769,6 @@
         });
         pilih(0);
       }
-
-      // loading gaya Google (lingkaran empat warna) selama halaman di dalam panel dimuat
       function pasangLoading(ov) {
         const frame = ov.querySelector('#dt-frame');
         const tirai = document.createElement('div');
@@ -827,24 +787,174 @@
           try { w = frame.contentWindow; } catch (e) {}
           if (w && w.location.href === 'about:blank') return;
           tirai.style.display = 'none';
-          // muncul lagi saat halaman dimuat ulang (mis. setelah Filter diterapkan)
           try { w.addEventListener('beforeunload', () => { tirai.style.display = 'flex'; }); } catch (e) {}
         });
       }
-
-      // ===== Beban, Dana Masuk, Dana Keluar (daftar jurnal) =====
-
       const CSS_BEBAN = `
-        html, body { min-width: 0 !important; background: #fff !important; }
+      html, body { min-width: 0 !important; background: #f5f7fa !important; }
         .wrapper, .container, #container { width: auto !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; }
-        .container { padding: 8px !important; }
+        .container { padding: 10px 10px 0 !important; }
         h1 { display: none !important; }
-        table.data_table { width: 100% !important; font-size: 12px !important; }
-        table.data_table td, table.data_table th { padding: 5px !important; white-space: normal !important; }
-        table.data_table td:last-child { min-width: 220px; overflow-wrap: anywhere; }
-        #content_table_data_jurnal_detail { overflow-x: auto; }
+        #content_table_data_jurnal_detail { overflow: auto !important; }
+        #dt-ringkas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; background: #f5f7fa; padding: 0 0 10px; }
+        #dt-ringkas > div { background: #fff; border: 1px solid #e3e8ed; border-left: 4px solid #3498d4; border-radius: 8px; padding: 8px 10px; }
+        #dt-ringkas > div:nth-child(2) { border-left-color: #27ae60; }
+        #dt-ringkas > div:nth-child(3) { border-left-color: #f0ad4e; }
+        #dt-ringkas > div:nth-child(4) { border-left-color: #9b59b6; }
+        #dt-ringkas .dt-judul { color: #6b7785; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        #dt-ringkas .dt-nilai { font-size: 18px; font-weight: 700; color: #222; overflow-wrap: anywhere; }
+        #dt-ringkas .dt-ket { color: #98a2ad; font-size: 10px; }
+        #dt-ringkas > div.dt-klik { cursor: pointer; }
+        #dt-ringkas > div.dt-nol:hover, #dt-ringkas > div.dt-nol.dt-aktif { background: #fff5e3; border-color: #f0ad4e; }
+        #dt-ringkas > div.dt-isi:hover, #dt-ringkas > div.dt-isi.dt-aktif { background: #e9f7ef; border-color: #27ae60; }
+        .dt-saring-nol table.data_table tr:has(> td:nth-child(8)):not([data-rp0]), .dt-saring-nol table.data_table tr.rekap_footer,
+        .dt-saring-isi table.data_table tr[data-rp0] { display: none !important; }
+        table.data_table { width: 100% !important; font-size: 12px !important; border: 0 !important; border-collapse: separate !important; border-spacing: 0 !important; background: #fff !important; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); font-variant-numeric: tabular-nums; }
+        table.data_table td, table.data_table th { border: 0 !important; border-bottom: 1px solid #edf0f3 !important; padding: 8px !important; white-space: normal !important; vertical-align: middle !important; }
+        table.data_table tr > th { position: sticky; top: 0; z-index: 2; background: #eaf4fc !important; color: #1f5f8b; font-weight: 700; border-bottom: 2px solid #3498d4 !important; }
+        table.data_table tr:has(> td:nth-child(8)):nth-child(even) > td { background: #fafbfc !important; }
+        table.data_table tr:has(> td:nth-child(8)):hover > td { background: #eef7fd !important; }
+        table.data_table tr > td:nth-child(1) { color: #98a2ad; text-align: center; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(n+5):nth-child(-n+7) { text-align: right; white-space: nowrap !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(6) { color: #1e8e4e; font-weight: 700; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(7) { color: #c0392b; font-weight: 700; }
+        table.data_table tr > td:nth-child(8) { min-width: 240px; overflow-wrap: anywhere; line-height: 1.45; }
+        table.data_table tr.rekap_footer > td { background: #eaf4fc !important; font-weight: 700; }
+        @media (min-width: 761px) {
+          table.data_table { border: 1px solid #dfe6ee !important; box-shadow: 0 2px 8px rgba(31,95,139,.08); }
+          table.data_table tr > th { background: #2f86c1 !important; color: #fff !important; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 0 !important; padding: 10px !important; white-space: nowrap !important; }
+          table.data_table tr > th:nth-child(n+5):nth-child(-n+7) { text-align: right !important; }
+          table.data_table tr > th:first-child { border-top-left-radius: 7px; text-align: center !important; }
+          table.data_table tr > th:last-child { border-top-right-radius: 7px; }
+          table.data_table tr:has(> th) > th:nth-child(3), table.data_table tr:has(> td:nth-child(8)) > td:nth-child(3) { display: none !important; }
+          table.data_table tr:has(> th) > th:nth-child(4), table.data_table tr:has(> td:nth-child(8)) > td:nth-child(4) { font-size: 0 !important; text-align: center !important; white-space: nowrap !important; width: 56px; }
+          table.data_table tr:has(> th) > th:nth-child(4)::after { content: 'Jam'; font-size: 11px; }
+          table.data_table tr:has(> td:nth-child(8)) > td:nth-child(4)::after { content: attr(data-jam); font-size: 12px; color: #5b6673; }
+          table.data_table td { padding: 7px 10px !important; }
+          table.data_table tr:has(> td:nth-child(8)) > td:nth-child(1) { width: 36px; font-size: 11px; }
+          table.data_table tr:has(> td:nth-child(8)) > td:nth-child(2) { white-space: nowrap !important; font-weight: 600; width: 1%; }
+          table.data_table tr:has(> td:nth-child(8)) > td:nth-child(5) { color: #7b8794; width: 1%; }
+          table.data_table tr:has(> td:nth-child(8)) > td:nth-child(6), table.data_table tr:has(> td:nth-child(8)) > td:nth-child(7) { width: 1%; }
+          table.data_table tr:has(> td:nth-child(8)) > td[data-nol] { color: #c3cad2; font-weight: 400; }
+          table.data_table tr > td:nth-child(8) { min-width: 260px; border-left: 1px solid #edf0f3 !important; }
+        }
+      @media (max-width: 760px) {
+        .container { padding: 6px !important; }
+        #dt-ringkas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #dt-ringkas .dt-nilai { font-size: 15px; }
+        table.data_table, table.data_table tbody, table.data_table thead, table.data_table tfoot { display: block !important; }
+        table.data_table { background: transparent !important; box-shadow: none; }
+        table.data_table tr:has(> th) { display: none !important; }
+        table.data_table tr:has(> td:nth-child(8)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nomor debit" "waktu kredit" "ket ket" "saldo saldo"; column-gap: 8px; background: #fff; border: 1px solid #e3e8ed; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+        table.data_table tr:has(> td:nth-child(8)) > td { display: block !important; border: 0 !important; padding: 2px 0 !important; min-width: 0 !important; background: transparent !important; text-align: left !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(1), table.data_table tr:has(> td:nth-child(8)) > td:nth-child(3) { display: none !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(2) { grid-area: nomor; font-weight: 700; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(4) { grid-area: waktu; color: #8a94a0; font-size: 11px; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(5) { grid-area: saldo; color: #8a94a0; font-size: 11px; border-top: 1px dashed #e3e8ed !important; margin-top: 4px; padding-top: 4px !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(5)::before { content: 'Posisi saldo: '; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(6) { grid-area: debit; text-align: right !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(6):not([data-kosong])::before { content: 'Debit '; color: #8a94a0; font-weight: 400; font-size: 11px; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(7) { grid-area: kredit; text-align: right !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(7):not([data-kosong])::before { content: 'Kredit '; color: #8a94a0; font-weight: 400; font-size: 11px; }
+        table.data_table tr:has(> td:nth-child(8)) > td:nth-child(8) { grid-area: ket; margin-top: 2px; }
+        table.data_table tr:has(> td:nth-child(8)):nth-child(even) > td, table.data_table tr:has(> td:nth-child(8)):hover > td { background: transparent !important; }
+        table.data_table tr:has(> td:nth-child(8)) > td[data-kosong] { display: none !important; }
+        table.data_table tr.rekap_footer { display: flex; flex-wrap: wrap; justify-content: space-between; background: #eaf4fc; border-radius: 8px; margin-bottom: 8px; padding: 4px 6px; }
+        table.data_table tr.rekap_footer > td { display: block !important; border: 0 !important; }
+        table.data_table tr[id^="load_more"]:not([style*="none"]), table.data_table tr[id^="load_more"]:not([style*="none"]) > td { display: block !important; border: 0 !important; }
+      }
       `;
-
+      function tandaiKosong(doc) {
+        const tandai = () => doc.querySelectorAll('table.data_table td:nth-child(6), table.data_table td:nth-child(7)').forEach(td => {
+            const isi = td.textContent.trim();
+            td.toggleAttribute('data-kosong', !isi);
+            td.toggleAttribute('data-nol', /^-?\s*Rp\s*0(\.0+)?$/.test(isi));
+          });
+      doc.querySelectorAll('table.data_table tr > td:nth-child(4)').forEach(td => {
+          const jam = td.textContent.match(/ (\d{2}:\d{2})/);
+          if (jam) td.setAttribute('data-jam', jam[1]);
+        });
+      const lebar = doc.defaultView.matchMedia && doc.defaultView.matchMedia('(min-width: 761px)').matches;
+      doc.querySelectorAll('table.data_table tr').forEach(tr => {
+          const sel = tr.cells[0];
+          if (tr.cells.length >= 8 || !sel || sel.colSpan < 2) return;
+          if (!sel.dataset.span) sel.dataset.span = sel.colSpan;
+          const span = +sel.dataset.span - (lebar ? 1 : 0);
+          if (sel.colSpan !== span) sel.colSpan = span;
+        });
+      tandai();
+      doc.defaultView.addEventListener('resize', tandai);
+      new doc.defaultView.MutationObserver(tandai).observe(doc.body, { childList: true, subtree: true, characterData: true });
+      }
+      function ringkasanRiwayat(doc, cfg) {
+        const tempat = doc.getElementById('content_table_data_jurnal_detail') || doc.querySelector('table.data_table');
+        const kotak = doc.createElement('div');
+        kotak.id = 'dt-ringkas';
+        tempat.parentNode.insertBefore(kotak, tempat);
+        let lama = '';
+        const isi = () => {
+          const data = bacaJurnal(doc, cfg);
+          const total = data.reduce((a, b) => a + b.nilai, 0);
+          const berisi = data.filter(x => x.nilai !== 0).length;
+          const sebagian = masihAda(doc);
+          doc.querySelectorAll('table.data_table tr').forEach(r => {
+              if (r.cells.length < 8 || !/^\d+$/.test(r.cells[0].textContent.trim())) return;
+              r.toggleAttribute('data-rp0', angkaRp(r.cells[5].textContent) === angkaRp(r.cells[6].textContent));
+            });
+        const saring = kotak.dataset.saring || '';
+        ['isi', 'nol'].forEach(m => {
+            if (tempat.classList.contains('dt-saring-' + m) !== (saring === m)) tempat.classList.toggle('dt-saring-' + m, saring === m);
+          });
+      const kunci = data.length + '|' + total + '|' + berisi + '|' + sebagian + '|' + saring;
+      if (kunci !== lama) {
+        lama = kunci;
+        const angka = n => (n < 0 ? '-' : '') + 'Rp ' + Math.round(Math.abs(n)).toLocaleString('en-US');
+        const ket = sebagian ? 'sebagian, belum semua termuat' : 'semua data termuat';
+        kotak.textContent = '';
+        [['Total ' + cfg.nama, angka(total)],
+          ['Jumlah Jurnal', berisi.toLocaleString('en-US')],
+          ['Jurnal Rp 0', (data.length - berisi).toLocaleString('en-US')],
+          ['Rata-rata (selain Rp 0)', angka(berisi ? total / berisi : 0)]
+        ].forEach(([judul, nilai]) => {
+          const kartu = doc.createElement('div');
+          [['dt-judul', judul], ['dt-nilai', nilai], ['dt-ket', ket]].forEach(([kelas, teks]) => {
+              const d = doc.createElement('div');
+              d.className = kelas;
+              d.textContent = teks;
+              kartu.appendChild(d);
+            });
+        if (judul === 'Total ' + cfg.nama) {
+          kartu.lastChild.textContent = 'dari ' + data.length.toLocaleString('en-US') + ' jurnal' + (sebagian ? ' (belum semua termuat)' : '');
+        }
+      const mode = { 'Jumlah Jurnal': 'isi', 'Jurnal Rp 0': 'nol' }[judul];
+      if (mode) {
+        const aktif = saring === mode;
+        kartu.className = 'dt-klik dt-' + mode + (aktif ? ' dt-aktif' : '');
+        kartu.title = aktif ? 'Klik untuk menampilkan semua jurnal' : 'Klik untuk menampilkan ' + (mode === 'isi' ? 'jurnal bukan Rp 0' : 'jurnal Rp 0') + ' saja';
+        kartu.lastChild.textContent = (aktif ? 'ditampilkan, klik untuk semua' : mode === 'isi' ? 'bukan Rp 0, klik untuk tampilkan' : 'klik untuk tampilkan') + (sebagian ? ' (belum semua termuat)' : '');
+        kartu.addEventListener('click', () => {
+            kotak.dataset.saring = aktif ? '' : mode;
+            tempat.scrollTop = 0;
+            isi();
+          });
+      }
+      kotak.appendChild(kartu);
+      });
+      }
+      const layar = doc.defaultView.innerHeight;
+      if (tempat.id && layar) {
+        const tinggi = Math.max(200, layar - (tempat.getBoundingClientRect().top + doc.defaultView.scrollY) - 8) + 'px';
+        if (tempat.style.height !== tinggi) {
+          tempat.style.height = tinggi;
+          doc.documentElement.style.overflow = 'hidden';
+          doc.defaultView.scrollTo(0, 0);
+        }
+      }
+      };
+      isi();
+      new doc.defaultView.MutationObserver(isi).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] });
+      doc.defaultView.addEventListener('resize', isi);
+      }
       const buat = (tag, gaya, teks) => {
         const e = document.createElement(tag);
         e.style.cssText = gaya || '';
@@ -856,8 +966,6 @@
         const m = String(t).replace(/,/g, '').match(/(-?)\s*Rp\s*(-?[\d.]+)/);
         return m ? (m[1] ? -1 : 1) * parseFloat(m[2]) : 0;
       };
-
-      // rincian teks Keterangan untuk pengelompokan
       function rinciBeban(teks) {
         const ket = teks.replace(/^Beban (?=Beban )/i, '');
         const mdr = /^Beban MDR atas/i.test(ket);
@@ -865,17 +973,13 @@
         const sumber = (ket.split(' : ')[0].match(/,(.+)$/) || [])[1];
         return { ket, akun: akun || 'Tanpa keterangan', sumber: sumber ? sumber.trim() : (mdr ? 'MDR otomatis' : 'Lainnya') };
       }
-
       const JENIS_DANA = /^(Penerimaan Piutang Usaha|Pembayaran Piutang Usaha|Penjualan Tunai|Transaksi Beban|Pembayaran untuk retur penjualan|Pengembalian saldo dari Retur Penjualan|Pengurangan Deposit Pelanggan|Pembatalan - Penjualan Tunai|Pembelian Tunai|Penyesuaian Piutang Usaha|Uang Muka Pesanan Pembelian)/i;
-
       function rinciDana(ket) {
         const jenis = (ket.match(JENIS_DANA) || [])[0] || ket.split(/,| \(| : | No |\. /)[0].trim();
         const beban = ket.match(/^Transaksi Beban \(([^:)]+)/i);
         const pihak = ket.match(/ (?:dari|ke) (?!Retur)([^,.]+)/i);
         return { ket, akun: jenis || 'Tanpa keterangan', sumber: (beban || pihak || [0, 'Lainnya'])[1].trim() };
       }
-
-      // baris jurnal: No, No Jurnal, Tgl Jurnal, Tgl Transaksi, Posisi Saldo, Debit, Kredit, Keterangan
       function bacaJurnal(doc, cfg) {
         return [...doc.querySelectorAll('table.data_table tr')].filter(r => r.cells.length >= 8).map(r => {
           const c = [...r.cells].map(x => x.textContent.replace(/\s+/g, ' ').trim());
@@ -889,7 +993,6 @@
           };
         }).filter(Boolean);
       }
-
       function kelompok(data, kunci) {
         const m = new Map();
         data.forEach(d => {
@@ -901,12 +1004,10 @@
         });
         return [...m.values()];
       }
-
       function daftarBilah(judul, isi, warna) {
         const kotak = buat('div', 'border:1px solid #ddd;border-radius:6px;padding:12px');
         kotak.appendChild(buat('div', 'font-weight:700;font-size:15px;margin-bottom:10px', judul));
         const maks = Math.max(1, ...isi.map(i => Math.abs(i.nilai)));
-        // tampil 15 dulu, sisanya dimuat saat daftar di-scroll sampai mentok bawah
         let jumlah = 0;
         const sisa = buat('div', 'color:#3498d4;text-align:center;font-size:12px');
         const tambah = () => {
@@ -930,7 +1031,6 @@
         if (!isi.length) kotak.appendChild(buat('div', 'color:#888', 'Belum ada data.'));
         return kotak;
       }
-
       function daftarNol(isi) {
         const kotak = buat('div', 'border:1px solid #ddd;border-radius:6px;padding:12px');
         kotak.appendChild(buat('div', 'font-weight:700;font-size:15px;margin-bottom:8px', 'Jurnal Rp 0 (' + isi.length.toLocaleString('en-US') + ')'));
@@ -944,14 +1044,12 @@
         if (!isi.length) kotak.appendChild(buat('div', 'color:#888', 'Tidak ada.'));
         return kotak;
       }
-
       function isiAnalisa(wadah, data, sub, pilihSub, cfg) {
         const total = data.reduce((a, d) => a + d.nilai, 0);
         const persen = v => (total ? (v / total * 100).toFixed(1) : '0.0') + '% dari total, ';
         const urut = kunci => kelompok(data, kunci).sort((a, b) => b.nilai - a.nilai)
           .map(i => ({ ...i, ket: persen(i.nilai) + i.jumlah.toLocaleString('en-US') + ' jurnal' }));
         const judul = ['Ringkasan Hari Ini', cfg.akun, cfg.sumber, 'Per Jam'];
-        // posisi gulir daftar dipertahankan saat angka diperbarui di tab yang sama
         const kunci = sub + (wadah.dataset.nol || '');
         const sama = wadah.dataset.sub === kunci && wadah.lastChild;
         const gulir = sama ? wadah.lastChild.scrollTop : 0;
@@ -1008,19 +1106,13 @@
         daftar.style.overflow = 'auto';
         daftar.scrollTop = gulir;
       }
-
-      // Selama memuat, halaman menampilkan baris "Loading..." dan menyembunyikan "Muat Lebih Banyak".
-      // Data baru dianggap habis bila dua-duanya tersembunyi.
       const tampak = el => !!el && el.style.display !== 'none';
       const sedangMuat = doc => tampak(doc.getElementById('new_tr_tabel_jurnal_detail'));
       const masihAda = doc => {
         const a = doc.getElementById('load_more_manual');
         return sedangMuat(doc) || (!!a && tampak(a.closest('tr') || a));
       };
-
-      // tekan "Muat Lebih Banyak" bawaan halaman sampai semua jurnal termuat
       const JEDA_JURNAL = 4000; // jeda antar muatan jurnal (milidetik), besarkan bila ingin lebih pelan
-
       async function muatSemua(frame, lapor, batal, cfg) {
         const doc = frame.contentDocument;
         const jumlah = () => doc.querySelectorAll('table.data_table tr').length;
@@ -1034,13 +1126,11 @@
             await new Promise(r => setTimeout(r, 300));
           }
           lapor(bacaJurnal(doc, cfg));
-          // jeda sebelum mengambil lanjutan, supaya server tidak dibebani terus-menerus
           for (let t = 0; t < JEDA_JURNAL && !batal() && masihAda(doc); t += 500) {
             await new Promise(r => setTimeout(r, 500));
           }
         }
       }
-
       function bukaJurnal(url, kartu, cfg) {
         const lama = document.getElementById(cfg.panel);
         if (lama) {
@@ -1073,7 +1163,6 @@
         badan.append(frame, analisa);
         box.append(tab, badan);
         pasangLoading(ov);
-
         let sub = 0, sedang = false, nomor = 0, siap = false;
         const gambar = () => siap && isiAnalisa(hasil, bacaJurnal(frame.contentDocument, cfg), sub, i => { sub = i; gambar(); }, cfg);
         const lengkap = () => siap && !masihAda(frame.contentDocument);
@@ -1084,7 +1173,6 @@
         };
         const lapor = data => {
           const total = data.reduce((a, d) => a + d.nilai, 0);
-          // patokan progress: nilai yang tertulis di kartu
           const target = angkaRp((kartu.textContent.match(/Rp\s*[\d,.]+/) || [''])[0]);
           const p = lengkap() ? 100 : target ? Math.min(99, Math.floor(total / target * 100)) : 0;
           isiJalur.style.width = p + '%';
@@ -1111,7 +1199,6 @@
           sedang = false;
           tombolAksi();
         });
-
         const tombolTab = ['Riwayat', 'Analisa'].map((n, i) => {
           const b = buat('button', 'flex:0 0 auto;padding:9px 22px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;font-weight:600', n);
           b.type = 'button';
@@ -1139,6 +1226,8 @@
           try {
             const doc = frame.contentDocument;
             if (!doc.querySelector('table.data_table')) return;
+            tandaiKosong(doc);
+            ringkasanRiwayat(doc, cfg);
             const style = doc.createElement('style');
             style.textContent = CSS_BEBAN;
             doc.body.appendChild(style);
@@ -1153,9 +1242,6 @@
         document.addEventListener('keydown', onKey);
         tampilkan(ov, true);
       }
-
-      // ===== tombol di kartu =====
-
       const PANEL = [
         { link: LINK, tombol: 'dt-btn', panel: 'dt-overlay', buka },
         ...[
@@ -1164,7 +1250,6 @@
           { target: 3, tombol: 'dk-btn', panel: 'dk-overlay', nama: 'Dana Keluar', arah: -1, rinci: rinciDana, akun: 'Per Jenis Transaksi', sumber: 'Per Pihak / Rincian' },
         ].map(c => ({ ...c, link: 'a[href*="table_data_transaksi_hari_ini"][href*="target=' + c.target + '"]', buka: (url, kartu) => bukaJurnal(url, kartu, c) })),
       ];
-
       function tandaiTombol() {
         PANEL.forEach(p => {
           const btn = document.querySelector('.' + p.tombol);
@@ -1177,8 +1262,6 @@
           btn.style.color = buka ? '#fff' : '#3498d4';
         });
       }
-
-      // panel jadi popup di tengah layar; tutup lewat tombol ×, klik latar gelap, atau Esc
       function jadikanPopup(ov) {
         ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
         const box = ov.firstChild;
@@ -1198,8 +1281,6 @@
         ov.addEventListener('click', e => { if (e.target === ov) tampilkan(ov, false); });
         document.body.appendChild(ov);
       }
-
-      // tampil / sembunyi; isi panel tidak dibuang, jadi data tidak dimuat ulang
       function tampilkan(el, tampil) {
         if (tampil) PANEL.forEach(p => { // hanya satu panel yang terbuka
           const lain = document.getElementById(p.panel);
@@ -1209,7 +1290,6 @@
         document.documentElement.style.overflow = tampil ? 'hidden' : ''; // halaman di belakang tidak ikut scroll
         tandaiTombol();
       }
-
       function onKey(e) {
         if (e.key !== 'Escape') return;
         PANEL.forEach(p => {
@@ -1217,7 +1297,6 @@
           if (el && el.style.display !== 'none') tampilkan(el, false);
         });
       }
-
       function buka(url, kartu) {
         const lama = document.getElementById('dt-overlay');
         if (lama) return tampilkan(lama, lama.style.display === 'none');
@@ -1247,7 +1326,6 @@
         document.addEventListener('keydown', onKey);
         tampilkan(ov, true);
       }
-
       function pasang() {
         PANEL.forEach(p => {
           const link = document.querySelector(p.link);
@@ -1270,9 +1348,7 @@
           tandaiTombol();
         });
       }
-
       pasang();
-      // kartu bisa dirender ulang (tombol Refresh), jadi pasang lagi bila hilang
       new MutationObserver(pasang).observe(document.body, { childList: true, subtree: true });
     }
 })();
