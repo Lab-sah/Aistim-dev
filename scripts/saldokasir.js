@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Saldo Kasir
 // @namespace    erzap-saldokasir
-// @version      1.10.1
+// @version      1.10.2
 // @description  Menampilkan Kas/Bank dan saldo di bawah nama outlet (lebar kolom tetap) pada Daftar Data Kasir. Akses: private (role pusat).
 // @match        https://*.erzap.com/kasirs*
 // @grant        none
@@ -69,7 +69,8 @@
 
   // Seluruh fitur dijalankan hanya bila diizinkan. Nama user kadang baru muncul belakangan: tunggu maks. 30 detik.
   function mulai() {
-    const MAKS_BERSAMAAN = 4;
+    const MAKS_BERSAMAAN = 2;
+    const JEDA_ANTAR = 500; // jeda (milidetik) sebelum slot dipakai permintaan berikutnya, supaya server tidak dibebani
     const cache = new Map();   // url detail -> Promise data saldo
     const antrean = [];
     let aktif = 0;
@@ -77,7 +78,7 @@
     function jalankanAntrean() {
       while (aktif < MAKS_BERSAMAAN && antrean.length) {
         aktif++;
-        antrean.shift()().finally(() => { aktif--; jalankanAntrean(); });
+        antrean.shift()().finally(() => setTimeout(() => { aktif--; jalankanAntrean(); }, JEDA_ANTAR));
       }
     }
 

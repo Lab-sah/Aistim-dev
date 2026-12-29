@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.32.0
+// @version      1.33.0
 // @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Data Retur Pembelian, Data Retur Penjualan, Data Pesanan Pembelian, Data Pesanan Penjualan, Cek Saldo Kasir, LOG Hitung Kas) dan tombol Detail (popup) di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -14,10 +14,10 @@
     if (window.top !== window) return;
     if (/[?&]layout=/.test(location.search) || /\/nota/i.test(location.pathname)) return;
     if (document.querySelector('input[type="password"]')) return;
-    if (location.pathname !== '/') return;
     if (window.__aistimHome) return;
+    const diBeranda = location.pathname === '/'; // tombol menu hanya di beranda; tombol Detail jalan di halaman mana pun yang punya kartunya
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.32.0 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.33.0 aktif di ' + location.pathname);
 
     const rapih = (t) => (t || '').replace(/\s+/g, ' ').trim();
 
@@ -76,7 +76,7 @@
     }
 
     // ====== TOMBOL MENU BERANDA ======
-    if (bolehFitur('tombolMenu')) {
+    if (diBeranda && bolehFitur('tombolMenu')) {
       const EXTRA = [
         { after: 'Produk',       icon: 'fa-archive',        text: 'Lihat stok',        href: '/produk_gudangs/lihat_stok/new' },
         { after: 'Pembelian',    icon: 'fa-file-text',      text: 'Data PO',           href: '/pemesanans' },
@@ -466,7 +466,7 @@
           }
           const WARNA = ['#3498d4', '#f39c12', '#27ae60', '#9b59b6', '#e74c3c'];
           const nama = id => id === 'semua' ? 'Semua outlet' : (daftarOutlet.find(o => o.id === id) || {}).nama || id;
-          const ringkas = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + ' jt' : Math.round(n / 1e3) + ' rb';
+          const ringkas = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + ' jt' : Math.abs(n) >= 1e3 ? Math.round(n / 1e3) + ' rb' : String(Math.round(n)); // di bawah seribu tampil apa adanya
           const atas = el('div', 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px');
           const info = el('div', 'display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px;color:#555');
           const tempat = el('div', 'flex:1;min-height:180px;overflow-x:auto;overflow-y:hidden', 'Ceklis outlet lalu klik Tampilkan.');
@@ -476,6 +476,8 @@
           const setSedang = v => { stop.style.display = v ? 'inline-block' : 'none'; };
           stop.addEventListener('click', () => {
             urutan++; // pengambilan yang sedang berjalan ikut dihentikan
+            nomorSemua++; // termasuk pengambilan semua outlet yang dimulai dari tab Per Outlet
+            janji = null;
             setSedang(false);
             tempat.textContent = 'Dihentikan. Buka daftar outlet lalu klik Tampilkan untuk mengambil lagi.';
           });
@@ -649,6 +651,13 @@
             b.textContent = label;
             b.style.background = '#3498d4';
           };
+          // dibatalkan dari tempat lain (tombol Stop di tab Grafik): kembalikan tombol ini
+          const dihentikanLuar = () => {
+            if (!berjalan) return;
+            b.dataset.dihentikan = '1';
+            awal('Tampilkan semua outlet');
+            teks.textContent = 'Dihentikan di ' + persen + '%.';
+          };
           b.addEventListener('click', async () => {
             if (berjalan) { // Stop
               nomorSemua++;
@@ -670,14 +679,14 @@
             const maju2 = (h, total) => { if (n === nomorSemua) maju(h, total); };
             try {
               const hasil = await hitungSemuaOutlet(maju2);
-              if (n !== nomorSemua) return;
+              if (n !== nomorSemua) return dihentikanLuar();
               semua = hasil;
               const gulir = grafik;
               const posisi = gulir.scrollTop;
               gambar();
               gulir.scrollTop = posisi;
             } catch (e) {
-              if (n !== nomorSemua) return;
+              if (n !== nomorSemua) return dihentikanLuar();
               proses.style.display = 'none';
               awal('Gagal mengambil data, klik untuk coba lagi');
             }
@@ -1349,6 +1358,11 @@
         });
       }
       pasang();
-      new MutationObserver(pasang).observe(document.body, { childList: true, subtree: true });
+      // dikumpulkan 300 ms supaya perubahan beruntun (progres popup, dll.) tidak memanggil pasang() terus-menerus
+      let tundaPasang = null;
+      new MutationObserver(() => {
+        if (tundaPasang) return;
+        tundaPasang = setTimeout(() => { tundaPasang = null; pasang(); }, 300);
+      }).observe(document.body, { childList: true, subtree: true });
     }
 })();
