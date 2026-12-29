@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Saldo Kasir
 // @namespace    erzap-saldokasir
-// @version      1.10.0
+// @version      1.10.1
 // @description  Menampilkan Kas/Bank dan saldo di bawah nama outlet (lebar kolom tetap) pada Daftar Data Kasir. Akses: private (role pusat).
 // @match        https://*.erzap.com/kasirs*
 // @grant        none
@@ -21,7 +21,7 @@
     "private": ["saldoKasir"],
     "role": {
       "pusat": {
-        "nama": ["SENTOT", "SURYO", "MANAJEMEN PUSAT"],
+        "nama": ["SENTOT", "SURYO"],
         "fitur": ["*"]
       }
     }
