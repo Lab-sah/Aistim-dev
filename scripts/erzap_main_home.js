@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.30.0
-// @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Retur Pembelian, Retur Penjualan, Pesanan Pembelian, Pesanan Penjualan, Daftar Aset, Kas Bon) dan tombol Detail di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
+// @version      1.31.0
+// @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Data Retur Pembelian, Data Retur Penjualan, Data Pesanan Pembelian, Data Pesanan Penjualan, Cek Saldo Kasir, LOG Hitung Kas) dan tombol Detail (popup) di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
 // @grant        none
@@ -17,7 +17,7 @@
     if (location.pathname !== '/') return;
     if (window.__aistimHome) return;
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.30.0 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.31.0 aktif di ' + location.pathname);
 
     const rapih = (t) => (t || '').replace(/\s+/g, ' ').trim();
 
@@ -92,17 +92,18 @@
         { after: 'Neraca',            icon: 'fa-plus-circle',    text: 'Beban Baru',      href: '/jurnals/transaksi_beban/new' },
         { after: 'Transfer Kas/Bank', icon: 'fa-exchange',       text: 'Transaksi Kas',   href: '/jurnals/index_transaksi_kas/new' },
         // Baris ke-4 (dulu di detailtransaksi.user.js), urutan kolom 1..6
-        { after: 'Kirim Barang',   icon: 'fa-reply',         text: 'Retur Pembelian',   href: '/retur_pembelian/new' },
-        { after: 'Data Hutang',    icon: 'fa-undo',          text: 'Retur Penjualan',   href: '/retur_penjualans/new' },
-        { after: 'Data Piutang',   icon: 'fa-shopping-cart', text: 'Pesanan Pembelian', href: '/pemesanans/new' },
-        { after: 'Lihat Saldo',    icon: 'fa-shopping-bag',  text: 'Pesanan Penjualan', href: '/pesanan_penjualans/new' },
-        { after: 'Beban Baru',     icon: 'fa-building',      text: 'Daftar Aset',       href: '/produks/index_aset/new' },
-        { after: 'Transaksi Kas',  icon: 'fa-money',         text: 'Kas Bon',           href: '/jurnals/index_kas_bon/new' }
+        { after: 'Kirim Barang',   icon: 'fa-reply',         text: 'Data Retur Pembelian',   href: '/pengembalian_barangs' },
+        { after: 'Data Hutang',    icon: 'fa-undo',          text: 'Data Retur Penjualan',   href: '/retur_penjualans' },
+        { after: 'Data Piutang',   icon: 'fa-shopping-cart', text: 'Data Pesanan Pembelian', href: '/pemesanans' },
+        { after: 'Lihat Saldo',    icon: 'fa-shopping-bag',  text: 'Data Pesanan Penjualan', href: '/pesanan_penjualans' },
+        { after: 'Beban Baru',     icon: 'fa-calculator',    text: 'Cek Saldo Kasir',        href: '/kasirs' },
+        { after: 'Transaksi Kas',  icon: 'fa-history',       text: 'LOG Hitung Kas',         href: '/perkiraans/log_hitung_saldo_kas/new' }
       ];
       const ALL_TILES = ['Produk', 'Pembelian', 'Penjualan', 'POS', 'Laba Rugi', 'Hitung Kas',
         'Lihat stok', 'Data PO', 'Proses Pesanan', 'Smart Repair', 'Neraca', 'Transfer Kas/Bank',
         'Kirim Barang', 'Data Hutang', 'Data Piutang', 'Lihat Saldo', 'Beban Baru', 'Transaksi Kas',
-        'Retur Pembelian', 'Retur Penjualan', 'Pesanan Pembelian', 'Pesanan Penjualan', 'Daftar Aset', 'Kas Bon'];
+        'Data Retur Pembelian', 'Data Retur Penjualan', 'Data Pesanan Pembelian', 'Data Pesanan Penjualan', 'Cek Saldo Kasir', 'LOG Hitung Kas'];
+      const LABEL_PANJANG = ['Transfer Kas/Bank', 'Data Retur Pembelian', 'Data Retur Penjualan', 'Data Pesanan Pembelian', 'Data Pesanan Penjualan'];
       const findLink = (text) =>
         [...document.querySelectorAll('a')].find(a => a.querySelector('span')?.textContent.trim() === text);
       function addButtons() {
@@ -131,7 +132,7 @@
           body.style.cssText = 'height:98px;box-sizing:border-box;padding:0 6px;overflow:hidden;display:flex;align-items:center;justify-content:center;';
           a.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;text-align:center;';
           const s = a.querySelector('span');
-          if (t === 'Transfer Kas/Bank') {
+          if (LABEL_PANJANG.indexOf(t) !== -1) {
             s.style.cssText = 'font-size:13px;line-height:16px;white-space:normal;word-break:break-word;display:block;margin-top:4px;padding:0 4px;';
           } else {
             s.style.cssText = 'font-size:14px;line-height:20px;white-space:nowrap;display:block;margin-top:4px;';
@@ -154,9 +155,9 @@
       }, true);
     }
 
-    // ====== TOMBOL DETAIL DI KARTU DASHBOARD (dari detailtransaksi.user.js v1.51.0) ======
+    // ====== TOMBOL DETAIL DI KARTU DASHBOARD (dari detailtransaksi.user.js v1.58.0) ======
     if (bolehFitur('detailKartu')) {
-    const VERSI = '1.51.0'; // versi asal detailtransaksi.user.js
+    const VERSI = '1.58.0'; // versi asal detailtransaksi.user.js
 
       const LINK = 'a[href*="table_data_transaksi_hari_ini"][href*="target=0"]';
 
@@ -296,6 +297,7 @@
         let aktif = 0; // sub-tab grafik yang sedang dipilih
         let semua = null; // hasil hitung semua outlet
         // Analisis ERZAP hanya memberi 5 outlet teratas, jadi semua outlet dijumlahkan dari daftar transaksi
+        const JEDA_OUTLET = 1000; // jeda antar permintaan data outlet (milidetik)
         async function ambilTransaksi(lapor, idOutlet, batal) {
           const w = frame.contentWindow;
           const d = w.document;
@@ -324,7 +326,7 @@
               const { flag, page } = antre.shift();
               const ambil = () => $.ajax({ url: '/main/table_data_transaksi_hari_ini/new', method: 'GET', dataType: 'text', data: dasar + '&flag=' + flag + '&page=' + page });
               let html;
-              try { html = await ambil(); } catch (e) { html = await ambil(); }
+              try { html = await ambil(); } catch (e) { await new Promise(r => setTimeout(r, JEDA_OUTLET * 4)); html = await ambil(); }
               const t = document.createElement('template');
               t.innerHTML = '<table><tbody>' + html + '</tbody></table>';
               t.content.querySelectorAll('tr').forEach(tr => {
@@ -343,9 +345,10 @@
                 total++;
               }
               lapor(++selesai, total);
+              if (antre.length) await new Promise(r => setTimeout(r, JEDA_OUTLET));
             }
           }
-          await Promise.all([pekerja(), pekerja(), pekerja()]);
+          await pekerja(); // satu permintaan sekali jalan, supaya tidak kena limit request
           // dihentikan: jangan kembalikan (dan jangan simpan) data yang baru sebagian
           if (batal && batal()) throw new Error('dibatalkan');
           return [...baris.values()];
@@ -1016,6 +1019,8 @@
       };
 
       // tekan "Muat Lebih Banyak" bawaan halaman sampai semua jurnal termuat
+      const JEDA_JURNAL = 4000; // jeda antar muatan jurnal (milidetik), besarkan bila ingin lebih pelan
+
       async function muatSemua(frame, lapor, batal, cfg) {
         const doc = frame.contentDocument;
         const jumlah = () => doc.querySelectorAll('table.data_table tr').length;
@@ -1028,8 +1033,11 @@
             if (Date.now() - mulai > 60000) throw new Error('server tidak menjawab');
             await new Promise(r => setTimeout(r, 300));
           }
-          await new Promise(r => setTimeout(r, 300));
           lapor(bacaJurnal(doc, cfg));
+          // jeda sebelum mengambil lanjutan, supaya server tidak dibebani terus-menerus
+          for (let t = 0; t < JEDA_JURNAL && !batal() && masihAda(doc); t += 500) {
+            await new Promise(r => setTimeout(r, 500));
+          }
         }
       }
 
@@ -1042,11 +1050,10 @@
         }
         const ov = document.createElement('div');
         ov.id = cfg.panel;
-        ov.style.cssText = 'display:block;clear:both;margin:0 0 16px';
         ov.innerHTML =
           '<div style="width:100%;height:min(760px,calc(100vh - 24px));border:1px solid #3498d4;border-radius:8px;box-sizing:border-box;background:#fff;overflow:hidden;display:flex;flex-direction:column">' +
           '<div style="padding:8px 14px;background:#3498d4;color:#fff;font-weight:600">Detail ' + cfg.nama + ' <span style="font-weight:400;font-size:11px;opacity:.85">v' + VERSI + '</span></div></div>';
-        (kartu.closest('.row') || kartu).insertAdjacentElement('afterend', ov);
+        jadikanPopup(ov);
         const box = ov.firstChild;
         const tab = buat('div', 'display:flex;border-bottom:1px solid #ddd;background:#f7f7f7');
         const badan = buat('div', 'flex:1;position:relative;min-height:0');
@@ -1171,15 +1178,36 @@
         });
       }
 
+      // panel jadi popup di tengah layar; tutup lewat tombol ×, klik latar gelap, atau Esc
+      function jadikanPopup(ov) {
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+        const box = ov.firstChild;
+        box.style.width = 'min(1100px, calc(100vw - 24px))';
+        box.style.height = 'min(760px, calc(100% - 24px))';
+        box.style.boxShadow = '0 10px 40px rgba(0,0,0,.35)';
+        const kepala = box.firstChild;
+        Object.assign(kepala.style, { display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: '6px' });
+        const tutup = document.createElement('button');
+        tutup.type = 'button';
+        tutup.className = 'dt-tutup';
+        tutup.textContent = '\u00D7';
+        tutup.title = 'Tutup (Esc)';
+        tutup.style.cssText = 'background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 4px;margin-left:auto';
+        tutup.addEventListener('click', () => tampilkan(ov, false));
+        kepala.appendChild(tutup);
+        ov.addEventListener('click', e => { if (e.target === ov) tampilkan(ov, false); });
+        document.body.appendChild(ov);
+      }
+
       // tampil / sembunyi; isi panel tidak dibuang, jadi data tidak dimuat ulang
       function tampilkan(el, tampil) {
         if (tampil) PANEL.forEach(p => { // hanya satu panel yang terbuka
           const lain = document.getElementById(p.panel);
           if (lain && lain !== el) lain.style.display = 'none';
         });
-        el.style.display = tampil ? 'block' : 'none';
+        el.style.display = tampil ? 'flex' : 'none';
+        document.documentElement.style.overflow = tampil ? 'hidden' : ''; // halaman di belakang tidak ikut scroll
         tandaiTombol();
-        if (tampil) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
       function onKey(e) {
@@ -1195,14 +1223,12 @@
         if (lama) return tampilkan(lama, lama.style.display === 'none');
         const ov = document.createElement('div');
         ov.id = 'dt-overlay';
-        ov.style.cssText = 'display:block;clear:both;margin:0 0 16px';
         ov.innerHTML =
           '<div id="dt-box" style="width:100%;height:min(760px,calc(100vh - 24px));border:1px solid #3498d4;border-radius:8px;box-sizing:border-box;background:#fff;overflow:hidden;display:flex;flex-direction:column">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#3498d4;color:#fff;font-weight:600">' +
           '<span>Detail Penjualan + Servis <span style="font-weight:400;font-size:11px;opacity:.85">v' + VERSI + '</span> <span id="dt-load" style="font-weight:400">(memuat...)</span></span>' +
           '</div><iframe id="dt-frame" style="flex:1;width:100%;border:0"></iframe></div>';
-        // diletakkan di bawah baris card, selebar halaman
-        (kartu.closest('.row') || kartu).insertAdjacentElement('afterend', ov);
+        jadikanPopup(ov);
         const frame = ov.querySelector('#dt-frame');
         pasangTab(ov);
         pasangLoading(ov);
