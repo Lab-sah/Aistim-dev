@@ -61,7 +61,8 @@
     "erzap_audit_laporan.js",
     "hargajualpelanggan.js",
     "kservis.js",
-    "saldokasir.js"
+    "saldokasir.js",
+    "auditbeban.js"
   ],
   "hapus": [
     "pemindahan.js",
