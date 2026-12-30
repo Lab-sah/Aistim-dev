@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.33.0
+// @version      1.34.0
 // @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Data Retur Pembelian, Data Retur Penjualan, Data Pesanan Pembelian, Data Pesanan Penjualan, Cek Saldo Kasir, LOG Hitung Kas) dan tombol Detail (popup) di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -17,7 +17,7 @@
     if (window.__aistimHome) return;
     const diBeranda = location.pathname === '/'; // tombol menu hanya di beranda; tombol Detail jalan di halaman mana pun yang punya kartunya
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.33.0 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.34.0 aktif di ' + location.pathname);
 
     const rapih = (t) => (t || '').replace(/\s+/g, ' ').trim();
 
@@ -1172,7 +1172,7 @@
         badan.append(frame, analisa);
         box.append(tab, badan);
         pasangLoading(ov);
-        let sub = 0, sedang = false, nomor = 0, siap = false;
+        let sub = 0, sedang = false, nomor = 0, siap = false, alasan = '';
         const gambar = () => siap && isiAnalisa(hasil, bacaJurnal(frame.contentDocument, cfg), sub, i => { sub = i; gambar(); }, cfg);
         const lengkap = () => siap && !masihAda(frame.contentDocument);
         const tombolAksi = () => {
@@ -1223,18 +1223,14 @@
           });
           analisa.style.display = i === 1 ? 'flex' : 'none';
           if (i !== 1) return;
-          if (!siap) { teks.textContent = 'Memuat data...'; aksi.style.display = 'none'; return; }
+          if (!siap) { teks.textContent = alasan || 'Memuat data...'; aksi.style.display = 'none'; return; }
           lapor(bacaJurnal(frame.contentDocument, cfg));
           tombolAksi();
           ambil();
         }
-        frame.addEventListener('load', () => {
-          nomor++;
-          sedang = false;
-          siap = false;
+        // tabel jurnal bisa muncul terlambat: tunggu maks. 15 dtk, lalu beri pesan (jangan diam di "Memuat data...")
+        function siapkan(doc) {
           try {
-            const doc = frame.contentDocument;
-            if (!doc.querySelector('table.data_table')) return;
             tandaiKosong(doc);
             ringkasanRiwayat(doc, cfg);
             const style = doc.createElement('style');
@@ -1242,8 +1238,30 @@
             doc.body.appendChild(style);
             doc.addEventListener('keydown', onKey);
             siap = true;
-          } catch (e) { return; }
+          } catch (e) { alasan = 'Gagal menyiapkan halaman jurnal: ' + e.message; }
           if (analisa.style.display === 'flex') pilih(1);
+        }
+        function gagalMuat(doc) {
+          let info = '';
+          try { info = rapih((doc.body && doc.body.textContent) || '').slice(0, 140); } catch (e) { info = 'halaman tidak bisa dibaca'; }
+          alasan = 'Tabel jurnal tidak ditemukan' + (info ? ' (' + info + ')' : '') + '. Halaman: ' + url;
+          if (analisa.style.display === 'flex') pilih(1);
+        }
+        frame.addEventListener('load', () => {
+          nomor++;
+          sedang = false;
+          siap = false;
+          alasan = '';
+          const saya = nomor;
+          let doc;
+          try { doc = frame.contentDocument; void doc.body; } catch (e) { alasan = 'Halaman jurnal tidak bisa dibaca: ' + e.message; if (analisa.style.display === 'flex') pilih(1); return; }
+          const coba = (n) => {
+            if (saya !== nomor) return;
+            if (doc.querySelector('table.data_table')) return siapkan(doc);
+            if (n < 30) return void setTimeout(() => coba(n + 1), 500);
+            gagalMuat(doc);
+          };
+          coba(0);
         });
         ov.bukaAnalisa = () => pilih(1);
         pilih(1); // Analisa tampil dulu
