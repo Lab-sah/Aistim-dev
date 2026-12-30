@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Erzap - Main Home
 // @namespace    http://tampermonkey.net/
-// @version      1.34.0
+// @version      1.35.0
 // @description  Home: tombol menu tambahan (Lihat stok, Data PO, Proses Pesanan, Smart Repair, Neraca, Transfer Kas/Bank, Kirim Barang, Data Hutang, Data Piutang, Lihat Saldo, Beban Baru, Transaksi Kas, Data Retur Pembelian, Data Retur Penjualan, Data Pesanan Pembelian, Data Pesanan Penjualan, Cek Saldo Kasir, LOG Hitung Kas) dan tombol Detail (popup) di kartu Penjualan + Servis, Beban, Dana Masuk, Dana Keluar.
 // @match        https://*.erzap.com/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=erzap.com
@@ -15,9 +15,9 @@
     if (/[?&]layout=/.test(location.search) || /\/nota/i.test(location.pathname)) return;
     if (document.querySelector('input[type="password"]')) return;
     if (window.__aistimHome) return;
-    const diBeranda = location.pathname === '/'; // tombol menu hanya di beranda; tombol Detail jalan di halaman mana pun yang punya kartunya
+    const diBeranda = location.pathname === '/'; // tombol menu dan tombol Detail hanya di beranda
     window.__aistimHome = true;
-    console.log('[erzap_main_home.js] v1.34.0 aktif di ' + location.pathname);
+    console.log('[erzap_main_home.js] v1.35.0 aktif di ' + location.pathname);
 
     const rapih = (t) => (t || '').replace(/\s+/g, ' ').trim();
 
@@ -156,7 +156,7 @@
     }
 
     // ====== TOMBOL DETAIL DI KARTU DASHBOARD (dari detailtransaksi.user.js v1.68.0) ======
-    if (bolehFitur('detailKartu')) {
+    if (diBeranda && bolehFitur('detailKartu')) {
       const VERSI = '1.68.0'; // versi asal detailtransaksi.user.js
       const LINK = 'a[href*="table_data_transaksi_hari_ini"][href*="target=0"]';
       const CSS = `
