@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         ERZAP - Koreksi Point di Daftar Pelanggan
 // @namespace    erzap-koreksipoin
-// @version      1.10.0
+// @version      1.10.1
 // @description  Tombol Koreksi Point di bawah nama pelanggan pada Daftar Data Pelanggan
 // @match        https://*.erzap.com/pelanggans*
 // @grant        none
 // @run-at       document-idle
+// @world        main
 // ==/UserScript==
 
 (function () {
@@ -191,6 +192,7 @@
           pesan('Berhasil. Sebelum ' + $('.kp-lama').value + ' \u2192 Sesudah ' + Number(akhir).toLocaleString('en-US') + '.', '#27ae60');
         } catch (err) {
           pesan(err.message + (terkirim ? '. Cek tab Data Poin pelanggan ini sebelum mengulang.' : ''), '#c0392b');
+          ok.disabled = !/^-?\d+$/.test(baru.value.trim()); // boleh coba lagi setelah gagal (nilai koreksi bersifat absolut, aman diulang)
         } finally {
           sibuk = false;
         }
@@ -496,7 +498,7 @@
 
   // Nomor versi di kepala popup
   (function () {
-    const versi = typeof GM_info !== 'undefined' ? GM_info.script.version : '1.10.0';
+    const versi = typeof GM_info !== 'undefined' ? GM_info.script.version : '1.10.1';
     const s = document.createElement('style');
     s.textContent = `.kp-head::after{content:'V${versi}';float:right;font-size:11px;font-weight:400;opacity:.8}`;
     document.head.appendChild(s);
