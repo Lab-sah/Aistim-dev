@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ERZAP - Koreksi Point di Daftar Pelanggan
 // @namespace    erzap-koreksipoin
-// @version      1.10.1
+// @version      1.10.2
 // @description  Tombol Koreksi Point di bawah nama pelanggan pada Daftar Data Pelanggan
 // @match        https://*.erzap.com/pelanggans*
 // @grant        none
@@ -350,12 +350,6 @@
         let sukses = 0, lewati = 0, gagal = '';
         for (const p of pilih) {
           if (stop) break;
-          // jeda 2 detik antar pelanggan
-          if (p !== pilih[0]) {
-            pesan('Jeda 2 detik...');
-            await new Promise(r => setTimeout(r, 2000));
-            if (stop) break;
-          }
           pesan('Memproses ' + p.nama + '...');
           let terkirim = false;
           try {
@@ -498,7 +492,7 @@
 
   // Nomor versi di kepala popup
   (function () {
-    const versi = typeof GM_info !== 'undefined' ? GM_info.script.version : '1.10.1';
+    const versi = typeof GM_info !== 'undefined' ? GM_info.script.version : '1.10.2';
     const s = document.createElement('style');
     s.textContent = `.kp-head::after{content:'V${versi}';float:right;font-size:11px;font-weight:400;opacity:.8}`;
     document.head.appendChild(s);
