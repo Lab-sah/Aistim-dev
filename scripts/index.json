@@ -62,7 +62,8 @@
     "hargajualpelanggan.js",
     "kservis.js",
     "saldokasir.js",
-    "auditbeban.js"
+    "auditbeban.js",
+    "koreksipoin.js"
   ],
   "hapus": [
     "pemindahan.js",
